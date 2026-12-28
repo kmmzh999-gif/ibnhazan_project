@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>كنترول الاختبارات</title>
+<meta name="theme-color" content="#0b143f">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@500;700;800&family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--navy:#0f2466;--deep:#0b143f;--blue:#2a3cff;--vio:#843cff;--sky:#54c0ff;--grn:#24cc78;--red:#d91f3a;
+--bg:light-dark(#fff,#090f30);--card:light-dark(#fff,#121b4d);--ink:light-dark(#0b143f,#f2f4ff);--mute:light-dark(#525b86,#b0b8e2);--line:light-dark(#cfd5ee,#2f3b7d);--soft:light-dark(#eef0ff,#1a2561);--link:light-dark(#2a3cff,#a9b4ff);
+--okink:light-dark(#0b7a42,#4fe39a);--redink:light-dark(#d91f3a,#ff8495);--vioink:light-dark(#6a1fe6,#c3a1ff);--okbg:light-dark(#d3f7e3,#0f4a35)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans Arabic",Tahoma,sans-serif;overflow-x:clip}
+h1,h2,h3,.big{font-family:Alexandria,"IBM Plex Sans Arabic",Tahoma,sans-serif;margin:0;line-height:1.25;text-wrap:balance}
+h1{font-size:clamp(22px,3.6vw,38px);font-weight:800}h2{font-size:clamp(19px,2.2vw,24px);font-weight:700}h3{font-size:17px;font-weight:700}
+p{margin:0}.muted{color:var(--mute)}.small{font-size:14px}
+.top{position:relative;background:var(--deep);color:#fff;overflow:hidden}
+.facets{position:absolute;inset-block:0;inset-inline-end:0;height:100%;width:min(62%,760px)}
+.brand{position:relative;display:flex;align-items:center;gap:16px;padding:18px max(3vw,16px) 14px}
+.brand img{height:84px;width:auto;background:#fff;border-radius:10px;padding:5px;flex:none}
+.brand p{color:#d5dbff}
+nav{position:relative;display:flex;gap:4px;padding-inline:max(3vw,16px);overflow-x:auto;background:color-mix(in srgb,var(--deep) 82%,transparent)}
+nav button{flex:none;border:0;border-bottom:4px solid transparent;border-radius:0;background:none;color:#d5dbff;padding:10px 12px}
+nav button.on{color:#fff;border-color:var(--grn)}
+button{font:inherit;font-weight:600;font-size:15px;min-height:44px;padding:8px 16px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--link)}nav button:hover{border-color:var(--sky)}
+:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+button.pri,button.on2{background:var(--blue);border-color:var(--blue);color:#fff}
+button.ok{background:var(--grn);border-color:var(--grn);color:var(--deep)}
+button.go{background:var(--sky);border-color:var(--sky);color:var(--deep)}
+button.red{background:var(--red);border-color:var(--red);color:#fff}
+button:disabled{opacity:.5;cursor:default}
+input,textarea,select{font:inherit;font-size:16px;width:100%;min-height:44px;padding:9px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+input[type=range]{padding:0;border:0;accent-color:var(--blue)}input[type=checkbox]{width:22px;min-height:22px;accent-color:var(--blue)}
+label{display:block;font-weight:600;margin:12px 0 4px}
+.band{padding:22px max(3vw,16px) 40px;max-width:1500px;margin-inline:auto}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.sb{justify-content:space-between}
+.status{font-size:14px;color:var(--mute);padding:6px max(3vw,16px) 0;min-height:28px}
+/* أرقام */
+.stats{display:grid;grid-template-columns:1.2fr repeat(5,1fr);margin:16px 0 24px;border-radius:14px;overflow:hidden;color:var(--deep)}
+.stats div{padding:12px 16px;font-weight:600;font-size:15px}
+.stats b{display:block;font:800 clamp(28px,4vw,46px)/1.15 Alexandria,Tahoma,sans-serif}
+.k0{background:var(--vio);color:#fff}.k1{background:var(--blue);color:#fff}.k2{background:var(--navy);color:#fff}.k3{background:var(--grn)}.k4{background:var(--sky)}.k5{background:#cdb4ff}
+/* شاشة الطلبات */
+.board{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:28px;align-items:start}
+.queue{display:grid;gap:12px;margin-top:12px}
+.rq{border-radius:14px;background:var(--soft);display:grid;grid-template-columns:auto minmax(0,1fr);overflow:hidden}
+.rq>.n{background:var(--vio);color:#fff;display:grid;place-content:center;text-align:center;padding:10px 14px;min-width:92px;font-weight:600;font-size:14px}
+.rq>.n b{font:800 34px/1.1 Alexandria,Tahoma,sans-serif}
+.rq.go>.n{background:var(--sky);color:var(--deep)}.rq.urg>.n{background:var(--red);color:#fff}
+.rq .in{padding:12px 14px}.rq .t{font:700 19px/1.3 Alexandria,Tahoma,sans-serif}
+.rq .acts{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}.rq .acts button{flex:1 1 76px}
+.hot{animation:p 1.1s ease-in-out 5}@keyframes p{50%{transform:scale(1.025)}}
+@media(prefers-reduced-motion:reduce){.hot{animation:none}}
+.rooms{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:12px;margin-top:12px}
+.room{display:flex;flex-direction:column;text-align:start;padding:12px 14px;border-radius:14px;gap:4px;font-weight:400;position:relative}
+.room .num{font:800 34px/1.1 Alexandria,Tahoma,sans-serif}
+.room .st{font-weight:700;font-size:14px;color:var(--okink)}
+.room.new{background:var(--vio);border-color:var(--vio);color:#fff}.room.go{background:var(--sky);border-color:var(--sky);color:var(--deep)}.room.urg{background:var(--red);border-color:var(--red);color:#fff}
+.room.new *,.room.urg *,.room.go *{color:inherit}
+.gr{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:6px;width:100%}
+.gr span{border-radius:7px;text-align:center;font-size:13px;line-height:1.3;padding:4px 2px;font-weight:600;color:var(--deep)!important}
+.gr b{display:block;font-size:17px}.g1{background:var(--grn)}.g2{background:var(--sky)}.g3{background:#cdb4ff}
+.empty{padding:28px 18px;text-align:center;background:var(--soft);border-radius:14px;color:var(--mute)}
+.bars{display:grid;gap:8px;margin-top:12px}.bars div{display:grid;grid-template-columns:minmax(0,190px) minmax(0,1fr) 40px;gap:10px;align-items:center}
+.bars i{display:block;height:18px;background:var(--blue);border-radius:0 5px 5px 0;border-radius:5px}
+table{border-collapse:collapse;width:100%}.log th,.log td{text-align:start;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.log th{color:var(--mute);font-size:14px}
+.s-new{color:var(--vioink);font-weight:700}.s-go{color:var(--link);font-weight:700}.s-done{color:var(--okink);font-weight:700}.s-no{color:var(--redink);font-weight:700}
+.toast{position:fixed;inset-inline:0;top:0;z-index:30;background:var(--vio);color:#fff;padding:14px max(3vw,16px);display:flex;gap:12px;justify-content:space-between;align-items:center;font:700 clamp(17px,2.4vw,26px)/1.35 Alexandria,Tahoma,sans-serif}
+.toast.urg{background:var(--red)}.toast button{flex:none}
+.sound{width:100%;margin-bottom:14px;min-height:56px;font-size:17px}
+.two{display:grid;grid-template-columns:minmax(0,430px) minmax(0,1fr);gap:32px;align-items:start}
+.f2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}.f3{display:grid;grid-template-columns:repeat(3,1fr);gap:0 10px}
+.box{background:var(--soft);border-radius:14px;padding:18px}.box+.box{margin-top:16px}
+.ci{display:grid;grid-template-columns:104px minmax(0,1fr);gap:14px;padding:14px 0;border-bottom:1px solid var(--line)}
+.qr svg{width:100%;height:auto;display:block;background:#fff;border-radius:6px}
+.sub{display:grid;grid-template-columns:1fr 1.3fr auto;gap:6px;margin-bottom:6px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}.chips span{background:var(--soft);border-radius:7px;padding:2px 9px;font-size:14px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px;margin-top:12px}
+/* أنواع الطلبات */
+.kinds h3{margin:18px 0 8px}
+.kg{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:8px}
+.kg button{display:flex;align-items:center;gap:10px;text-align:start;min-height:60px;padding:8px 12px;line-height:1.3}
+.kg svg{width:26px;height:26px;flex:none;fill:none;stroke:var(--link);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.kg .u svg{stroke:var(--redink)}.kg .on2 svg{stroke:#fff}.kg .u.on2{background:var(--red);border-color:var(--red)}
+.pcard{background:var(--navy);color:#fff;border-radius:16px;padding:18px}.pcard .big{font-size:44px;font-weight:800}
+.pcard summary{cursor:pointer;min-height:36px;font-weight:600;margin-top:8px}.pcard ol{columns:2 150px;padding-inline-start:24px}
+.send{position:sticky;bottom:0;background:var(--bg);padding:12px 0;margin-top:12px;z-index:5}.send button{width:100%;min-height:58px;font-size:18px}
+.mine{border-radius:12px;background:var(--soft);padding:12px 14px;display:grid;gap:2px}
+dialog{border:0;border-radius:18px;background:var(--bg);color:var(--ink);width:min(760px,94vw);max-height:90dvh;padding:20px;overflow:auto}dialog::backdrop{background:#0b143fb8}
+.qty{display:flex;gap:8px;align-items:center}.qty input{width:80px;text-align:center}.qty button{width:48px;font-size:20px;padding:0}
+/* التصحيح */
+.stage{margin-top:22px}.stage h3{background:var(--navy);color:#fff;padding:10px 14px;border-radius:12px 12px 0 0;display:flex;justify-content:space-between}
+.scroll{overflow-x:auto}table.prog{min-width:900px}.prog th,.prog td{border:1px solid var(--line);text-align:center;padding:0}
+.prog thead th{font-size:13px;padding:8px 4px;background:var(--soft);line-height:1.3;width:8%}
+.prog th.name{position:sticky;inset-inline-start:0;background:var(--soft);text-align:start;padding:8px 10px;font-size:14px;min-width:130px;z-index:1}
+.prog td button{width:100%;border:0;border-radius:0;background:none;font-size:20px;color:var(--okink);padding:0}.prog td button.d{background:var(--okbg)}
+.prog td.pc{font-size:14px;font-weight:700}
+@media(max-width:980px){.board,.two{grid-template-columns:minmax(0,1fr)}.stats{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:600px){.brand img{height:62px}.facets{width:58%;opacity:.5}.brand{gap:12px}.stats div{padding:9px 11px;font-size:14px}.rooms,.kg{grid-template-columns:1fr 1fr}.kg button{padding:8px}.rq>.n{min-width:74px;padding:8px}
+.bars div{grid-template-columns:minmax(0,130px) minmax(0,1fr) 34px}.ci{grid-template-columns:80px minmax(0,1fr)}
+.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{border:0!important;padding:3px 0!important;display:grid;grid-template-columns:5.5em minmax(0,1fr)}.stack td::before{content:attr(data-l);color:var(--mute)}.stack td[colspan]{display:block}}
+</style>
+</head>
+<body>
+<div class="toast" id="toast" role="alert" hidden><span id="toastTxt"></span><button id="toastX">إيقاف النغمة</button></div>
+<header class="top">
+  <svg class="facets" viewBox="0 0 760 170" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+    <path d="M150-40H470L560 30 250 105Z" fill="#843cff"/><path d="M250 105 560 30V210H330Z" fill="#0f2f7a"/><path d="M560 30 640 120 560 110Z" fill="#6a3fe0"/><path d="M560 110 640 120 720 210H560Z" fill="#2a3cff"/><path d="M640 120 760 88 742 210H720Z" fill="#54c0ff"/><path d="M250 105 330 210H250Z" fill="#24cc78"/><path d="M0 210 150-40 250 105V210Z" fill="#101c55"/>
+  </svg>
+  <div class="brand"><img src="@@LOGO@@" alt="شعار الهيئة الملكية للجبيل وينبع"><div><h1>كنترول الاختبارات</h1><p>طلبات اللجان ومتابعة التصحيح</p></div></div>
+  <nav id="nav" hidden><button data-go="dash">شاشة الكنترول</button><button data-go="log">سجل الطلبات</button><button data-go="admin">اللجان والباركود</button><button data-go="subjects">المواد</button><button data-go="prog">متابعة التصحيح</button><button data-go="users">الحسابات</button><button id="outBtn">خروج</button></nav>
+</header>
+<p class="status" id="status" role="status">جارٍ التحميل…</p>
+
+<main id="vDash" class="band" hidden>
+  <button id="soundWarn" class="red sound">اضغط هنا لتشغيل نغمة الطلبات</button>
+  <div class="row sb"><h2>لجان <span id="dayTxt"></span></h2>
+    <div class="row"><select id="dayF" style="width:auto" aria-label="اليوم"></select><button id="setBtn">النغمة والتنبيه</button><button id="fullBtn">ملء الشاشة</button></div></div>
+  <div class="box" id="setBox" hidden style="margin-top:12px">
+    <div class="grid3" style="margin:0"><div><label for="ring" style="margin-top:0">نغمة الطلب</label><select id="ring"><option value="bell">جرس</option><option value="chime">رنين هادئ</option><option value="alarm">منبه قوي</option></select></div>
+    <div><label for="vol" style="margin-top:0">مستوى الصوت</label><input id="vol" type="range" min="1" max="10"></div>
+    <div><label class="row" style="margin-top:0"><input id="rep" type="checkbox"> تكرار النغمة حتى الرد</label><label class="row"><input id="say" type="checkbox"> نطق رقم اللجنة والطلب</label></div></div>
+    <div class="row" style="margin-top:12px"><button id="testBtn" class="pri">تجربة النغمة</button><button id="notifBtn">تفعيل إشعارات الجهاز</button><span id="setMsg" class="small muted"></span></div>
+  </div>
+  <div class="stats"><div class="k0"><b id="sNew">0</b>بانتظار الرد</div><div class="k1"><b id="sCom">0</b>لجنة</div><div class="k2"><b id="sStu">0</b>طالب</div><div class="k3"><b id="sG1">0</b>أول ثانوي</div><div class="k4"><b id="sG2">0</b>ثاني ثانوي</div><div class="k5"><b id="sG3">0</b>ثالث ثانوي</div></div>
+  <div class="board"><section><h2>الطلبات الواردة</h2><div id="queue" class="queue" aria-live="polite"></div></section>
+  <section><h2>اللجان</h2><p class="small muted">اضغط على اللجنة لعرض تفاصيلها أو تسجيل طلب لها من الكنترول.</p><div id="rooms" class="rooms"></div></section></div>
+</main>
+
+<main id="vLog" class="band" hidden>
+  <div class="row sb"><h2>سجل الطلبات</h2><div class="row"><button id="csvBtn">تصدير Excel (CSV)</button><button id="clearBtn">مسح الطلبات المنتهية</button></div></div>
+  <div class="row" style="margin-top:12px"><input id="logQ" type="search" placeholder="ابحث برقم اللجنة أو الطلب أو المراقب" aria-label="بحث" style="flex:1 1 240px"><select id="logS" style="width:auto" aria-label="الحالة"><option value="">كل الحالات</option><option value="new">بانتظار الرد</option><option value="go">في الطريق</option><option value="done">تم</option><option value="no">لا</option></select><select id="logD" style="width:auto" aria-label="اليوم"></select></div>
+  <p id="logMsg" class="small" role="status" style="margin-top:8px"></p>
+  <table class="log stack" style="margin-top:8px"><thead><tr><th>الوقت</th><th>اللجنة</th><th>الطلب</th><th>المراقب</th><th>الحالة</th><th>مدة الرد</th><th></th></tr></thead><tbody id="logBody"></tbody></table>
+  <h2 style="margin-top:32px">الأكثر طلباً</h2><div id="bars" class="bars"></div>
+</main>
+
+<main id="vAdmin" class="band" hidden>
+  <div class="two"><div>
+    <section class="box"><h2>إضافة عدة لجان دفعة واحدة</h2>
+      <form id="bForm"><div class="f2"><div><label for="bFrom">من رقم</label><input id="bFrom" type="number" min="1" required></div><div><label for="bTo">إلى رقم</label><input id="bTo" type="number" min="1" required></div></div>
+      <p class="small muted" style="margin-top:10px">عدد الطلاب في كل لجنة</p>
+      <div class="f3"><div><label for="b1">أول ثانوي</label><input id="b1" type="number" min="0" placeholder="0"></div><div><label for="b2">ثاني ثانوي</label><input id="b2" type="number" min="0" placeholder="0"></div><div><label for="b3">ثالث ثانوي</label><input id="b3" type="number" min="0" placeholder="0"></div></div>
+      <button class="pri" id="bGo" style="margin-top:14px">إنشاء اللجان</button><p id="bMsg" class="small" role="status"></p></form></section>
+    <section class="box"><h2 id="fTitle">إضافة لجنة</h2>
+      <form id="cForm"><div class="f2"><div><label for="fNum">رقم اللجنة</label><input id="fNum" required maxlength="12"></div><div><label for="fPlace">المقر</label><input id="fPlace" maxlength="60" placeholder="الدور الأول، فصل 3"></div></div>
+      <div class="f3"><div><label for="f1">أول ثانوي</label><input id="f1" type="number" min="0" placeholder="0"></div><div><label for="f2">ثاني ثانوي</label><input id="f2" type="number" min="0" placeholder="0"></div><div><label for="f3">ثالث ثانوي</label><input id="f3" type="number" min="0" placeholder="0"></div></div>
+      <label for="fProc">اسم المراقب</label><input id="fProc" maxlength="80">
+      <div class="f2"><div><label for="fDate">التاريخ (اختياري)</label><input id="fDate" type="date"></div><div><label for="fTime">الوقت (اختياري)</label><input id="fTime" type="time"></div></div>
+      <label>مواد اللجنة (اختياري)</label><div id="fSubs"></div><button type="button" id="addSub">إضافة مادة</button>
+      <label for="fStu">أسماء الطلاب (اختياري، اسم في كل سطر)</label><textarea id="fStu" rows="5"></textarea>
+      <p class="small muted">الأسماء تظهر للكنترول فقط، ولا تظهر في صفحة المراقب.</p>
+      <div class="row" style="margin-top:12px"><button class="pri" id="fSave">حفظ اللجنة</button><button type="button" id="fCancel" hidden>إلغاء التعديل</button></div><p id="fMsg" class="small" role="status"></p></form></section>
+  </div><section>
+    <div class="row sb"><h2>باركود كل لجنة</h2><button id="printBtn">طباعة الباركودات</button></div>
+    <p class="small muted" style="margin-top:6px">يمسح المراقب الباركود بكاميرا الجوال فتفتح صفحة لجنته ويرسل الطلب مباشرة، بدون حساب ولا تسجيل دخول. من يملك الباركود يستطيع الإرسال، فسلّمه للمراقب ولا تعلقه أمام الطلاب.</p>
+    <p class="small" id="aMsg" role="status" style="overflow-wrap:anywhere"></p><div id="cList"></div></section></div>
+</main>
+
+<main id="vSubjects" class="band" hidden><h2>مواد كل صف</h2><p class="small muted">مادة في كل سطر. تظهر في اختيار مواد اللجنة وفي جدول متابعة التصحيح.</p><div class="grid3" id="subForms"></div><div class="row" style="margin-top:14px"><button class="pri" id="subSave">حفظ المواد</button><span class="small" id="subMsg" role="status"></span></div></main>
+
+<main id="vProg" class="band" hidden><div class="row sb"><h2>متابعة تصحيح المواد</h2><b id="progAll" class="big" style="font-size:28px"></b></div><p class="small muted">اضغط على الخانة عند إنهاء المرحلة، واضغط مرة أخرى للإلغاء.</p><div id="progBody"></div></main>
+
+<main id="vProc" class="band" hidden style="max-width:780px">
+  <div id="pHead"></div>
+  <div id="pForm"><div class="kinds" id="pKinds"></div>
+  <div class="box" id="pMore" style="margin-top:18px"><h3 id="pSel">اختر نوع الطلب من الأعلى</h3>
+    <div id="pQtyW" hidden><label for="pQty">العدد</label><div class="qty"><button type="button" data-q="1" aria-label="زيادة">+</button><input id="pQty" type="number" min="1" max="99" value="1"><button type="button" data-q="-1" aria-label="نقص">−</button></div></div>
+    <div class="f2"><div id="pStageW"><label for="pStage">الصف</label><select id="pStage"></select></div><div id="pSubW"><label for="pSub">المادة</label><select id="pSub"></select></div></div>
+    <label for="pStu">اسم الطالب أو رقم الجلوس (اختياري)</label><input id="pStu" maxlength="80" autocomplete="off"><label for="pName">اسم المراقب</label><input id="pName" maxlength="80" autocomplete="name">
+    <label for="pNote">ملاحظة (اختياري)</label><textarea id="pNote" rows="2" maxlength="300"></textarea></div>
+  <div class="send"><p id="pMsg" role="status" style="font-weight:600;margin-bottom:6px"></p><button id="pSend" class="pri">إرسال الطلب للكنترول</button></div>
+  <h2 style="margin-top:18px">طلبات اللجنة</h2><div id="pList" style="display:grid;gap:8px;margin-top:10px"></div></div>
+</main>
+<main id="vLogin" class="band" hidden style="max-width:460px"><form id="lForm" class="box"><h2>دخول الكنترول</h2><label for="lName">اسم المستخدم</label><input id="lName" autocomplete="username" autocapitalize="none" required dir="auto"><label for="lPass">كلمة المرور</label><input id="lPass" type="password" autocomplete="current-password" required><button class="pri" id="lGo" style="width:100%;margin-top:18px;min-height:52px">دخول</button><p id="lMsg" role="status" style="font-weight:600;margin-top:10px"></p></form></main>
+<main id="vUsers" class="band" hidden><div class="two"><div><section class="box" id="uAddBox"><h2>إضافة حساب للكنترول</h2><form id="uForm"><label for="uName">اسم المستخدم</label><input id="uName" autocomplete="off" autocapitalize="none" required maxlength="40"><label for="uPass">كلمة المرور (6 خانات على الأقل)</label><input id="uPass" type="password" autocomplete="new-password" required minlength="6"><button class="pri" style="margin-top:14px">إضافة الحساب</button><p id="uMsg" class="small" role="status"></p></form></section>
+<section class="box"><h2>تغيير كلمة مروري</h2><form id="wForm"><label for="wOld">كلمة المرور الحالية</label><input id="wOld" type="password" autocomplete="current-password" required><label for="wNew">كلمة المرور الجديدة</label><input id="wNew" type="password" autocomplete="new-password" required minlength="6"><button class="pri" style="margin-top:14px">حفظ كلمة المرور</button><p id="wMsg" class="small" role="status"></p></form></section></div>
+<section id="uListBox"><h2>حسابات الكنترول</h2><p class="small muted">كل حساب يرى الشاشة ويرد على الطلبات. إدارة الحسابات للمدير فقط.</p><div id="uList"></div></section></div></main>
+<main id="vNone" class="band" hidden><div class="empty">جارٍ التحميل…</div></main>
+
+<dialog id="dlg" aria-labelledby="dT"><div class="row sb"><h2 id="dT"></h2><button id="dX">إغلاق</button></div><div id="dInfo"></div>
+  <h3 style="margin-top:18px">تسجيل طلب للجنة</h3><div class="qty" style="margin-top:8px"><label for="dQty" style="margin:0">العدد</label><button type="button" data-dq="1" aria-label="زيادة">+</button><input id="dQty" type="number" min="1" max="99" value="1"><button type="button" data-dq="-1" aria-label="نقص">−</button></div>
+  <label for="dNote">ملاحظة</label><input id="dNote" maxlength="300"><p id="dMsg" role="status" class="small" style="margin-top:8px;font-weight:600"></p><div class="kinds" id="dKinds"></div></dialog>
+
+<script>@@QR@@</script>
+<script>
+{
+const APP_URL = location.origin;
+const IC = {
+  pen:'<path d="M4 20l1-5L16 4l4 4L9 19z"/><path d="M14 6l4 4"/>', tool:'<path d="M3 15L15 3l6 6L9 21z"/><path d="M8 10l2 2M11 7l2 2M5 13l2 2"/>', calc:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"/>',
+  paper:'<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/>', bubble:'<path d="M5 3h14v18H5z"/><circle cx="9" cy="8" r="1.2"/><circle cx="15" cy="8" r="1.2"/><circle cx="9" cy="13" r="1.2"/><circle cx="15" cy="13" r="1.2"/><path d="M8 17h8"/>',
+  man:'<circle cx="12" cy="7" r="4"/><path d="M4 21c0-5 4-7 8-7s8 2 8 7"/>', door:'<path d="M6 21V3h12v18M3 21h18M14 12h.01"/>', drop:'<path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z"/>', heart:'<path d="M12 4v16M4 12h16"/><rect x="3" y="3" width="18" height="18" rx="4"/>',
+  warn:'<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/>', box:'<path d="M3 8l9-5 9 5v9l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v9"/>', dots:'<path d="M4 5h16v11H9l-5 4z"/><path d="M8 10h.01M12 10h.01M16 10h.01"/>'};
+// q: له عدد، u: عاجل
+const KINDS = [
+  ["أدوات", [["أقلام زرقاء","pen",{q:1}],["أقلام رصاص","pen",{q:1}],["ممحاة","tool",{q:1}],["مبراة","tool",{q:1}],["مسطرة","tool",{q:1}],["آلة حاسبة","calc",{q:1}]]],
+  ["أوراق", [["ورقة إجابة","paper",{q:1}],["ورقة تصحيح آلي","bubble",{q:1}],["ورق مسودة","paper",{q:1}],["نقص أوراق أسئلة","paper",{q:1}],["ورقة أسئلة غير واضحة","paper",{q:1}]]],
+  ["استدعاء", [["معلم المادة","man",{}],["المرشد الطلابي","man",{}],["مراقب بديل","man",{u:1}],["رئيس اللجنة","man",{}]]],
+  ["الطلاب", [["دورة المياه","door",{}],["ماء","drop",{q:1}],["مناديل","box",{q:1}],["طالب متأخر أو غائب","man",{}],["حالة صحية","heart",{u:1}]]],
+  ["مخالفات وتسليم", [["حالة غش","warn",{u:1}],["محضر مخالفة","warn",{u:1}],["استلام أوراق اللجنة","box",{}],["طلب آخر","dots",{}]]]];
+const KMAP = new Map(KINDS.flatMap(g => g[1]).map(k => [k[0], k[2]]));
+const isUrg = t => !!(KMAP.get(t) || {}).u, OTHER = "طلب آخر";
+const STAGES = [{id:"s1",name:"أول ثانوي"},{id:"s2",name:"ثاني ثانوي"},{id:"s3",name:"ثالث ثانوي"}];
+const STEPS = ["طباعة الكروت","استلام من الملاحظين","تصحيح المقالي","المراجعة والتدقيق 1","تصحيح إلكتروني","المراجعة والتدقيق 2","رصد الدرجات في نور","المطابقة","المراجعة النهائية","الحفظ"];
+let catalog = {s1:["الرياضيات 1","اللغة الإنجليزية 1","الكفايات اللغوية 1","فيزياء 1","كيمياء 1","أحياء 1","علم البيئة"],s2:["الرياضيات 2","اللغة الإنجليزية 2","فيزياء 2","كيمياء 2","أحياء 2"],s3:["الرياضيات 3","اللغة الإنجليزية 3","فيزياء 3","علوم الأرض والفضاء"]};
+const DAYS = ["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"], ST = {new:"بانتظار الرد",go:"في الطريق",done:"تم",no:"لا"};
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const clip = (s, n) => String(s ?? "").slice(0, n), int = (v, m) => Math.min(m, Math.max(0, Math.floor(Number(v)) || 0));
+const newId = p => p + [...crypto.getRandomValues(new Uint8Array(10))].map(b => b.toString(16).padStart(2, "0")).join("");
+const fmtT = ts => ts ? new Date(ts).toLocaleTimeString("ar-SA-u-nu-latn", {hour:"numeric",minute:"2-digit"}) : "";
+const dayOf = ts => { const d = new Date(ts); return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0"); };
+const today = () => dayOf(Date.now());
+const dayName = d => { const x = new Date(d + "T12:00:00"); return d && !isNaN(x) ? DAYS[x.getDay()] : ""; };
+const fmtTime = t => { if (!t) return ""; const [h, m] = t.split(":").map(Number); return ((h%12)||12) + ":" + String(m).padStart(2,"0") + (h < 12 ? " ص" : " م"); };
+const when = c => [dayName(c.date), c.date, fmtTime(c.time)].filter(Boolean).join("، ");
+const ago = ts => { const m = Math.max(0, Math.floor((Date.now()-ts)/60000)); return m < 1 ? "الآن" : m < 60 ? "منذ " + m + " د" : m < 1440 ? "منذ " + Math.floor(m/60) + " س" : "منذ " + Math.floor(m/1440) + " يوم"; };
+const cnt = c => STAGES.map(s => int((c.counts || {})[s.id], 999));
+const total = c => cnt(c).reduce((a, b) => a + b, 0) || (c.students || []).length || int(c.n, 999);
+const isOpen = r => r.status === "new" || r.status === "go";
+const status = t => { $("status").textContent = t; };
+const what = r => r.type + (r.qty > 1 ? " × " + r.qty : "");
+const extra = r => [(STAGES.find(s => s.id === r.stage) || {}).name, r.subject, r.student].filter(Boolean).join("، ");
+const grades = c => { const n = cnt(c); return !n.some(Boolean) ? "" : `<div class="gr">${STAGES.map((s,i) => `<span class="g${i+1}"><b>${n[i]}</b>${["أول","ثاني","ثالث"][i]}</span>`).join("")}</div>`; };
+const kindsHtml = () => KINDS.map(([g, l]) => `<h3>${g}</h3><div class="kg">${l.map(([n, i, o]) => `<button type="button" data-k="${n}" class="${o.u ? "u" : ""}"><svg viewBox="0 0 24 24" aria-hidden="true">${IC[i]}</svg>${n}</button>`).join("")}</div>`).join("");
+$("pKinds").innerHTML = $("dKinds").innerHTML = kindsHtml();
+
+let db = null, canEdit = false, authReady = false, comLoaded = false, me = null, view = "";
+let committees = [], reqs = [], progress = {}, dayPick = "", editId = null, hot = new Set(), own = new Set(), dlgId = null;
+
+/* النغمة والتنبيه */
+const cfg = {ring:"bell", vol:8, rep:true, say:false};
+try { Object.assign(cfg, JSON.parse(localStorage.getItem("ctl-sound") || "{}")); } catch(_) {}
+$("ring").value = cfg.ring; $("vol").value = cfg.vol; $("rep").checked = cfg.rep; $("say").checked = cfg.say;
+for (const id of ["ring","vol","rep","say"]) $(id).onchange = () => { cfg.ring = $("ring").value; cfg.vol = Number($("vol").value); cfg.rep = $("rep").checked; cfg.say = $("say").checked; try { localStorage.setItem("ctl-sound", JSON.stringify(cfg)); } catch(_) {} if (!cfg.rep) stopRing(); };
+let ac = null, timer = null, wake = null, tTimer = null;
+const running = () => !!ac && ac.state === "running";
+const showSound = () => { $("soundWarn").hidden = running(); };
+function unlock(){ try { if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); ac.onstatechange = showSound; } if (!running()) ac.resume().then(showSound).catch(() => {}); } catch(_) {} awake(); }
+for (const e of ["pointerdown","keydown"]) addEventListener(e, unlock, {passive:true});
+async function awake(){ try { if (canEdit && navigator.wakeLock && !wake) { wake = await navigator.wakeLock.request("screen"); wake.addEventListener("release", () => { wake = null; }); } } catch(_) {} }
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { awake(); if (ac) ac.resume().catch(() => {}); } });
+function note(at, f, d, type, v){ const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + .03 + at; o.type = type; o.frequency.value = f; o.connect(g); g.connect(ac.destination);
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(.001, v * cfg.vol / 10), t + .015); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.start(t); o.stop(t + d + .05); }
+function ring(urg){ if (!running()) return;
+  if (urg || cfg.ring === "alarm") [988,740,988,740,988,740].forEach((f, i) => note(i*.2, f, .18, urg ? "sawtooth" : "square", .45));
+  else if (cfg.ring === "chime") [659,784,988,1319].forEach((f, i) => note(i*.22, f, .9, "sine", .6));
+  else [0,.9].forEach(b => [1318,1046].forEach((f, i) => { note(b+i*.35, f, .9, "triangle", .7); note(b+i*.35, f*2.01, .45, "sine", .25); })); }
+const saved = () => { if (running()) { note(0, 880, .12, "sine", .5); note(.12, 1318, .3, "sine", .5); } };
+function say(r){ if (!cfg.say || !window.speechSynthesis) return; try { const u = new SpeechSynthesisUtterance("لجنة " + r.num + "، " + r.type + (r.qty > 1 ? "، العدد " + r.qty : "")); u.lang = "ar-SA"; u.volume = cfg.vol/10; setTimeout(() => speechSynthesis.speak(u), 1900); } catch(_) {} }
+function stopRing(){ clearInterval(timer); timer = null; $("toast").hidden = true; }
+$("toastX").onclick = stopRing;
+function alertNew(r){
+  const urg = isUrg(r.type); $("toastTxt").textContent = (urg ? "عاجل من لجنة " : "طلب من لجنة ") + r.num + ": " + what(r); $("toast").classList.toggle("urg", urg); $("toast").hidden = false;
+  ring(urg); say(r); try { navigator.vibrate && navigator.vibrate([400,150,400]); } catch(_) {}
+  clearInterval(timer); timer = null; let n = 0;
+  timer = setInterval(() => { n++; const wait = reqs.filter(x => x.status === "new"); if (r.test ? n > 0 : !wait.length) return stopRing(); if (cfg.rep) ring(wait.some(x => isUrg(x.type))); }, 7000);
+  try { if (window.Notification && Notification.permission === "granted") navigator.serviceWorker.ready.then(g => g.showNotification("طلب من لجنة " + r.num, {body: what(r), tag: r.id || "t", icon: "/icon.svg", requireInteraction: true, vibrate: [400,150,400]})).catch(() => {}); } catch(_) {}
+  clearInterval(tTimer); let k = 0; tTimer = setInterval(() => { document.title = k++ % 2 ? "كنترول الاختبارات" : "طلب من لجنة " + r.num; if (k > 21) { clearInterval(tTimer); document.title = "كنترول الاختبارات"; } }, 800);
+}
+$("soundWarn").onclick = () => { unlock(); setTimeout(() => { showSound(); ring(); }, 150); };
+$("setBtn").onclick = () => { $("setBox").hidden = !$("setBox").hidden; };
+$("testBtn").onclick = () => { unlock(); setTimeout(() => alertNew({num:"تجربة", type:"أقلام زرقاء", qty:3, test:true}), 150); };
+$("notifBtn").onclick = async () => { let p = "denied"; try { p = await Notification.requestPermission(); } catch(_) {} $("setMsg").textContent = p === "granted" ? "إشعارات الجهاز مفعّلة." : "لم يُسمح بالإشعارات. فعّلها من إعدادات الموقع في المتصفح. النغمة تعمل ما دامت الشاشة مفتوحة."; };
+$("fullBtn").onclick = async () => { try { document.fullscreenElement ? await document.exitFullscreen() : await document.documentElement.requestFullscreen(); } catch(_) { status("المتصفح لم يسمح بملء الشاشة."); } };
+
+/* التنقل */
+const VIEWS = {dash:"vDash",log:"vLog",admin:"vAdmin",subjects:"vSubjects",prog:"vProg",users:"vUsers",proc:"vProc",login:"vLogin",none:"vNone"};
+const RENDER = {dash:renderDash,log:renderLog,admin:renderAdmin,subjects:renderSubjects,prog:renderProg,users:renderUsers,proc:renderProc};
+function route(){ const h = location.hash.slice(1), pc = location.pathname.startsWith("/c/"); let v = pc ? "proc" : ["dash","log","admin","subjects","prog","users"].includes(h) ? h : "dash";
+  if (v !== "proc" && !canEdit) v = authReady ? "login" : "none"; view = v;
+  for (const id of Object.values(VIEWS)) $(id).hidden = true; $(VIEWS[v]).hidden = false; $("nav").hidden = !canEdit || v === "proc";
+  document.querySelectorAll("[data-go]").forEach(b => b.classList.toggle("on", b.dataset.go === v));
+   if (RENDER[v]) RENDER[v](); }
+const draw = () => { if (RENDER[view]) RENDER[view](); if ($("dlg").open) dlgInfo(); };
+document.querySelectorAll("[data-go]").forEach(b => b.onclick = () => { location.hash = b.dataset.go; });
+addEventListener("hashchange", route);
+
+/* شاشة الكنترول */
+const curDay = () => dayPick || (committees.length && !committees.some(c => !c.date || c.date === today()) ? "all" : today());
+const inDay = (r, d) => d === "all" || dayOf(r.ts) === d || (d === today() && isOpen(r));
+function dayOpts(el, val){ const ds = [...new Set([today(), ...committees.map(c => c.date), ...reqs.map(r => dayOf(r.ts))].filter(Boolean))].sort().reverse();
+  const h = '<option value="all">كل الأيام</option>' + ds.map(d => `<option value="${esc(d)}">${esc(d === today() ? "اليوم" : dayName(d) + " " + d)}</option>`).join(""); if (el._h !== h) { el.innerHTML = h; el._h = h; } el.value = val; }
+$("dayF").onchange = e => { dayPick = e.target.value; renderDash(); }; $("logD").onchange = e => { dayPick = e.target.value; renderLog(); };
+const acts = r => `<div class="acts">${r.status === "new" ? `<button class="go" data-act="go" data-id="${esc(r.id)}">في الطريق</button>` : ""}<button class="ok" data-act="done" data-id="${esc(r.id)}">تم</button><button data-act="no" data-id="${esc(r.id)}">لا</button></div>`;
+const openSort = (a, b) => (b.status === "new") - (a.status === "new") || isUrg(b.type) - isUrg(a.type) || a.ts - b.ts;
+function renderDash(){
+  if (view !== "dash") return; const d = curDay(); dayOpts($("dayF"), d); $("dayTxt").textContent = d === "all" ? "كل الأيام" : d === today() ? "اليوم" : dayName(d) + " " + d;
+  const cs = committees.filter(c => d === "all" || !c.date || c.date === d), open = reqs.filter(r => isOpen(r) && inDay(r, d)).sort(openSort), g = [0,0,0];
+  cs.forEach(c => cnt(c).forEach((n, i) => g[i] += n));
+  $("sNew").textContent = open.filter(r => r.status === "new").length; $("sCom").textContent = cs.length; $("sStu").textContent = cs.reduce((a, c) => a + total(c), 0); g.forEach((n, i) => $("sG" + (i+1)).textContent = n);
+  $("queue").innerHTML = open.map(r => `<article class="rq ${r.status === "go" ? "go" : isUrg(r.type) ? "urg" : ""}${hot.has(r.id) ? " hot" : ""}"><div class="n">لجنة<b>${esc(r.num)}</b></div><div class="in"><div class="t">${esc(what(r))}</div>
+    ${extra(r) ? `<div>${esc(extra(r))}</div>` : ""}${r.note ? `<div>${esc(r.note)}</div>` : ""}<div class="small muted">${r.status === "go" ? "في الطريق، " : ""}<span data-ago="${Number(r.ts)}">${ago(r.ts)}</span>، ${esc(fmtT(r.ts))}${r.proctor ? "، " + esc(r.proctor) : ""}</div>${acts(r)}</div></article>`).join("") || '<div class="empty">لا توجد طلبات مفتوحة. يظهر هنا أي طلب جديد مع النغمة.</div>';
+  $("rooms").innerHTML = cs.map(c => { const o = open.filter(r => r.cid === c.id), nw = o.filter(r => r.status === "new"), k = nw.some(r => isUrg(r.type)) ? "urg" : nw.length ? "new" : o.length ? "go" : "";
+    return `<button class="room ${k}" data-room="${esc(c.id)}"><span class="small muted">لجنة</span><span class="num">${esc(c.num)}</span><span class="st">${o.length ? esc(what(o[0])) + (o.length > 1 ? " و" + (o.length-1) + " غيره" : "") : "لا طلبات"}</span><span class="small muted">${esc([c.proctor, total(c) + " طالب"].filter(Boolean).join("، "))}</span>${grades(c)}</button>`; }).join("") || '<div class="empty" style="grid-column:1/-1">لم تُضف أي لجنة بعد.<br><button class="pri" data-first style="margin-top:12px">إضافة اللجان</button></div>';
+}
+setInterval(() => document.querySelectorAll("[data-ago]").forEach(e => { e.textContent = ago(Number(e.dataset.ago)); }), 20000);
+document.addEventListener("click", async e => {
+  if (e.target.closest("[data-first]")) { location.hash = "admin"; return; }
+  const rm = e.target.closest("[data-room]"); if (rm) return openDlg(rm.dataset.room);
+  const b = e.target.closest("[data-act]"); if (!b || !db || !canEdit) return; b.disabled = true;
+  const p = {status: b.dataset.act}; if (p.status === "done" || p.status === "no") p.handledAt = Date.now(); if (p.status === "go") p.goAt = Date.now();
+  try { await db.doc("requests/" + b.dataset.id).update(p); } catch(_) { status("تعذر حفظ الرد، حاول مرة أخرى."); b.disabled = false; }
+});
+function openDlg(id){ dlgId = id; $("dMsg").textContent = ""; $("dQty").value = 1; $("dNote").value = ""; dlgInfo(); $("dlg").showModal(); $("dlg").scrollTop = 0; }
+function dlgInfo(){ const c = committees.find(x => x.id === dlgId); if (!c) { $("dlg").close(); return; } $("dT").textContent = "لجنة " + c.num;
+  const o = reqs.filter(r => r.cid === c.id && isOpen(r)).sort(openSort);
+  $("dInfo").innerHTML = `<p class="muted">${esc([c.proctor && "المراقب: " + c.proctor, c.place, when(c), total(c) + " طالب"].filter(Boolean).join("، "))}</p>${grades(c)}${chips(c)}${o.map(r => `<div class="mine" style="margin-top:8px"><b>${esc(what(r))}</b><span class="small muted">${esc([ST[r.status], extra(r), r.note, fmtT(r.ts)].filter(Boolean).join("، "))}</span><div class="rq" style="display:block;background:none">${acts(r)}</div></div>`).join("")}`; }
+$("dX").onclick = () => $("dlg").close();
+const step = (id, n) => { $(id).value = Math.max(1, Math.min(99, int($(id).value, 99) + n)); };
+document.querySelectorAll("[data-dq]").forEach(b => b.onclick = () => step("dQty", Number(b.dataset.dq)));
+document.querySelectorAll("[data-q]").forEach(b => b.onclick = () => step("pQty", Number(b.dataset.q)));
+const makeReq = (c, type, o) => ({cid: c.id, num: String(c.num), proctor: String(c.proctor || ""), type: clip(type, 60), qty: (KMAP.get(type) || {}).q ? Math.max(1, int(o.qty, 99)) : 1, stage: clip(o.stage, 4), subject: clip(o.subject, 80), student: clip(o.student, 80), note: clip(o.note, 300), ts: Number(o.ts) || Date.now(), status: "new"});
+let saving = false;
+$("dKinds").onclick = async e => { const b = e.target.closest("[data-k]"), c = committees.find(x => x.id === dlgId); if (!b || !c || !db || saving) return; const t = b.dataset.k, nt = $("dNote").value.trim();
+  if (t === OTHER && !nt) { $("dMsg").textContent = "اكتب تفاصيل الطلب في خانة الملاحظة."; $("dNote").focus(); return; }
+  saving = true; const id = newId("r"); own.add(id); const r = makeReq(c, t, {qty: $("dQty").value, note: nt});
+  try { await db.doc("requests/" + id).set(r); saved(); $("dMsg").textContent = "سُجّل الطلب: " + what(r); $("dNote").value = ""; $("dQty").value = 1; } catch(_) { $("dMsg").textContent = "تعذر تسجيل الطلب، حاول مرة أخرى."; }
+  saving = false; };
+
+/* السجل */
+const logRows = () => { const d = curDay(), q = $("logQ").value.trim(), s = $("logS").value; return reqs.filter(r => (d === "all" || dayOf(r.ts) === d) && (!s || r.status === s) && (!q || [r.num, what(r), extra(r), r.proctor, r.note].join(" ").includes(q))); };
+const took = r => r.handledAt && !isOpen(r) ? Math.max(1, Math.round((r.handledAt - r.ts)/60000)) + " د" : "";
+$("logQ").oninput = $("logS").onchange = () => renderLog();
+function renderLog(){ if (view !== "log") return; dayOpts($("logD"), curDay()); const l = logRows();
+  $("logBody").innerHTML = l.map(r => `<tr><td data-l="الوقت">${curDay() === "all" ? esc(dayOf(r.ts)) + " " : ""}${esc(fmtT(r.ts))}</td><td data-l="اللجنة"><b>${esc(r.num)}</b></td><td data-l="الطلب"><div><b>${esc(what(r))}</b>${extra(r) ? "<br>" + esc(extra(r)) : ""}${r.note ? '<br><span class="muted">' + esc(r.note) + "</span>" : ""}</div></td><td data-l="المراقب">${esc(r.proctor)}</td><td data-l="الحالة"><span class="s-${ST[r.status] ? r.status : "no"}">${esc(ST[r.status])}</span></td><td data-l="مدة الرد">${took(r)}</td><td data-l="">${isOpen(r) ? `<button class="ok" data-act="done" data-id="${esc(r.id)}">تم</button>` : `<button data-act="new" data-id="${esc(r.id)}">إرجاع</button>`}</td></tr>`).join("") || '<tr><td colspan="7" class="muted">لا توجد طلبات مطابقة.</td></tr>';
+  const m = new Map(); l.forEach(r => m.set(r.type, (m.get(r.type) || 0) + (int(r.qty, 99) || 1))); const a = [...m].sort((x, y) => y[1]-x[1]).slice(0, 10), mx = a.length ? a[0][1] : 1;
+  $("bars").innerHTML = a.map(([t, n]) => `<div><span>${esc(t)}</span><span><i style="width:${n/mx*100}%"></i></span><b>${n}</b></div>`).join("") || '<p class="muted">يظهر الملخص بعد أول طلب.</p>'; }
+function saveFile(name, data, msg){ const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([data], {type: "text/csv;charset=utf-8"})); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 30000); $(msg).textContent = "تم حفظ الملف " + name; }
+function printPage(html){ const w = window.open("", "_blank"); if (!w) { $("aMsg").textContent = "اسمح بالنوافذ المنبثقة لهذا الموقع ثم حاول مرة أخرى."; return; } w.document.write(html); w.document.close(); setTimeout(() => { w.focus(); w.print(); }, 400); }
+$("csvBtn").onclick = () => { const cell = v => { let s = String(v ?? ""); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
+  saveFile("exam-requests.csv", "\ufeff" + [["التاريخ","الوقت","اللجنة","المراقب","الطلب","العدد","الصف","المادة","الطالب","ملاحظة","الحالة","مدة الرد"], ...logRows().map(r => [dayOf(r.ts), fmtT(r.ts), r.num, r.proctor, r.type, r.qty || 1, (STAGES.find(s => s.id === r.stage) || {}).name, r.subject, r.student, r.note, ST[r.status], took(r)])].map(x => x.map(cell).join(",")).join("\r\n"), "logMsg"); };
+function sure(b, label){ if (b.dataset.sure) { delete b.dataset.sure; b.textContent = b.dataset.t; b.classList.remove("red"); return true; } b.dataset.t = b.textContent; b.dataset.sure = 1; b.textContent = label; b.classList.add("red"); setTimeout(() => { if (b.dataset.sure) { delete b.dataset.sure; b.textContent = b.dataset.t; b.classList.remove("red"); } }, 4000); return false; }
+$("clearBtn").onclick = async e => { const b = e.target, l = logRows().filter(r => !isOpen(r)); if (!l.length) { $("logMsg").textContent = "لا توجد طلبات منتهية في هذا العرض."; return; } if (!sure(b, "تأكيد مسح " + l.length + " طلب")) return; b.disabled = true; let n = 0; for (const r of l) { try { await db.doc("requests/" + r.id).delete(); n++; } catch(_) {} } b.disabled = false; $("logMsg").textContent = "تم مسح " + n + " من " + l.length + " طلب."; };
+
+/* اللجان */
+const lines = t => t.split(/\n/).map(s => s.trim()).filter(Boolean);
+const chips = c => (c.subjects || []).length ? `<div class="chips" style="margin-top:8px">${c.subjects.map(s => `<span>${esc(s.name)}</span>`).join("")}</div>` : "";
+function subRow(s){ s = s || {stage:"s1",name:""}; const l = catalog[s.stage] || [], o = s.name && !l.includes(s.name) ? [s.name, ...l] : l;
+  return `<div class="sub"><select class="sS" aria-label="الصف">${STAGES.map(x => `<option value="${x.id}"${x.id === s.stage ? " selected" : ""}>${x.name}</option>`).join("")}</select><select class="sN" aria-label="المادة"><option value="">اختر المادة</option>${o.map(n => `<option${n === s.name ? " selected" : ""}>${esc(n)}</option>`).join("")}</select><button type="button" class="sD">حذف</button></div>`; }
+$("addSub").onclick = () => $("fSubs").insertAdjacentHTML("beforeend", subRow());
+$("fSubs").onchange = e => { if (e.target.classList.contains("sS")) e.target.closest(".sub").outerHTML = subRow({stage:e.target.value,name:""}); };
+$("fSubs").onclick = e => { if (e.target.classList.contains("sD")) e.target.closest(".sub").remove(); };
+const readSubs = all => [...$("fSubs").children].map(r => ({stage:r.querySelector(".sS").value,name:r.querySelector(".sN").value})).filter(s => all || s.name).slice(0, 12);
+const url = c => APP_URL + "/c/" + c.id;
+const qr = (t, n) => { try { const q = qrcode(0, "M"); q.addData(t); q.make(); return q.createSvgTag({cellSize:n,margin:2,scalable:true}); } catch(_) { return ""; } };
+function renderAdmin(){ if (view !== "admin") return;
+  $("cList").innerHTML = committees.map(c => `<div class="ci"><div class="qr">${qr(url(c), 4)}</div><div><h3>لجنة ${esc(c.num)}</h3><p class="small muted">${esc([c.proctor, c.place, when(c), total(c) + " طالب"].filter(Boolean).join("، "))}</p><div style="max-width:280px">${grades(c)}</div>${chips(c)}<div class="row" style="margin-top:10px"><button data-edit="${esc(c.id)}">تعديل</button><button data-copy="${esc(c.id)}">نسخ الرابط</button><button data-del="${esc(c.id)}">حذف</button></div></div></div>`).join("") || '<div class="empty" style="margin-top:12px">لم تُضف أي لجنة بعد. ابدأ بإنشاء اللجان دفعة واحدة، ثم عدّل كل لجنة عند الحاجة.</div>'; }
+$("cList").onclick = async e => { const t = e.target, c = committees.find(x => x.id === (t.dataset.edit || t.dataset.copy || t.dataset.del)); if (!c) return;
+  if (t.dataset.edit) { editId = c.id; $("fNum").value = c.num; $("fPlace").value = c.place || ""; $("fDate").value = c.date || ""; $("fTime").value = c.time || ""; $("fProc").value = c.proctor || ""; $("fStu").value = (c.students || []).join("\n"); cnt(c).forEach((n, i) => $("f"+(i+1)).value = n || ""); $("fSubs").innerHTML = (c.subjects || []).map(subRow).join(""); editUi(); $("fTitle").scrollIntoView({block:"start"}); $("fNum").focus({preventScroll:true}); }
+  if (t.dataset.copy) { try { await navigator.clipboard.writeText(url(c)); $("aMsg").textContent = "تم نسخ رابط لجنة " + c.num; } catch(_) { $("aMsg").textContent = url(c); } }
+  if (t.dataset.del && sure(t, "تأكيد الحذف")) { try { await db.doc("committees/" + c.id).delete(); if (editId === c.id) resetForm(); } catch(_) { $("aMsg").textContent = "تعذر الحذف."; } } };
+function editUi(){ $("fTitle").textContent = editId ? "تعديل لجنة " + $("fNum").value : "إضافة لجنة"; $("fCancel").hidden = !editId; }
+function resetForm(){ editId = null; $("cForm").reset(); $("fSubs").innerHTML = ""; editUi(); }
+$("fCancel").onclick = resetForm;
+const dup = (num, date, id) => committees.some(c => c.id !== id && String(c.num) === num && (c.date || "") === date);
+$("cForm").onsubmit = async e => { e.preventDefault(); if (!db) return; const num = $("fNum").value.trim(), date = $("fDate").value; if (!num) return;
+  if (dup(num, date, editId)) { $("fMsg").textContent = "رقم اللجنة مستخدم من قبل" + (date ? " في نفس اليوم." : "."); return; }
+  $("fSave").disabled = true; try { await db.doc("committees/" + (editId || newId("c"))).set({num, proctor:$("fProc").value.trim(), place:$("fPlace").value.trim(), date, time:$("fTime").value, counts:{s1:int($("f1").value,999),s2:int($("f2").value,999),s3:int($("f3").value,999)}, subjects:readSubs(), students:lines($("fStu").value).slice(0,300).map(s => clip(s,80)), order:Number(num) || 0}); resetForm(); $("fMsg").textContent = "تم حفظ لجنة " + num + "."; } catch(_) { $("fMsg").textContent = "تعذر الحفظ، حاول مرة أخرى."; } $("fSave").disabled = false; };
+$("bForm").onsubmit = async e => { e.preventDefault(); if (!db) return; const a = int($("bFrom").value, 99999), z = int($("bTo").value, 99999);
+  if (z < a) { $("bMsg").textContent = "رقم النهاية أصغر من رقم البداية."; return; } if (z - a > 99) { $("bMsg").textContent = "الحد الأعلى 100 لجنة في المرة الواحدة."; return; }
+  const counts = {s1:int($("b1").value,999),s2:int($("b2").value,999),s3:int($("b3").value,999)}; let n = 0, skip = 0, bad = []; $("bGo").disabled = true;
+  for (let i = a; i <= z; i++) { if (dup(String(i), "")) { skip++; continue; } const id = newId("c"), d = {num:String(i),proctor:"",place:"",date:"",time:"",counts,subjects:[],students:[],order:i}; let ok = false;
+    for (let k = 0; k < 3 && !ok; k++) { try { await db.doc("committees/" + id).set(d); ok = true; } catch(_) { await new Promise(r => setTimeout(r, 1500)); } } ok ? n++ : bad.push(i); $("bMsg").textContent = "جارٍ الإنشاء… " + n; }
+  $("bGo").disabled = false; if (!bad.length) $("bForm").reset(); $("bMsg").textContent = "أُنشئت " + n + " لجنة." + (skip ? " وتُركت " + skip + " موجودة من قبل." : "") + (bad.length ? " تعذر إنشاء: " + bad.join("، ") : ""); };
+$("printBtn").onclick = () => { if (!committees.length) { $("aMsg").textContent = "لا توجد لجان للطباعة."; return; }
+  printPage(`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>باركود اللجان</title><style>body{font-family:Tahoma,sans-serif;margin:0;color:#0b143f}.g{display:grid;grid-template-columns:1fr 1fr;gap:8mm;padding:8mm}.c{border:2px solid #0f2466;border-radius:4mm;padding:5mm;text-align:center;break-inside:avoid}.c svg{width:50mm;height:50mm}h2{margin:0 0 3mm;font-size:24pt}p{margin:1.5mm 0;font-size:12pt}</style></head><body><div class="g">${committees.map(c => `<div class="c"><h2>لجنة ${esc(c.num)}</h2>${qr(url(c), 6)}<p>${esc([c.proctor, c.place, when(c)].filter(Boolean).join("، "))}</p><p>امسح الباركود لإرسال طلب للكنترول</p></div>`).join("")}</div></body></html>`); };
+
+/* المواد والتصحيح */
+function renderSubjects(){ if (view !== "subjects" || (document.activeElement && document.activeElement.closest("#subForms"))) return; $("subForms").innerHTML = STAGES.map(s => `<div class="box" style="margin:0"><label for="cat-${s.id}" style="margin-top:0">${s.name}</label><textarea id="cat-${s.id}" rows="9">${esc((catalog[s.id] || []).join("\n"))}</textarea></div>`).join(""); }
+$("subSave").onclick = async () => { const d = {}; STAGES.forEach(s => d[s.id] = lines($("cat-"+s.id).value).slice(0,40).map(x => clip(x,60))); try { await db.doc("meta/catalog").set(d); $("subMsg").textContent = "تم حفظ المواد."; } catch(_) { $("subMsg").textContent = "تعذر الحفظ."; } };
+function renderProg(){ if (view !== "prog") return; let T = 0, D = 0; const x = $("progBody").querySelectorAll(".scroll"), pos = [...x].map(e => e.scrollLeft);
+  $("progBody").innerHTML = STAGES.map(s => { const l = catalog[s.id] || []; let n = 0; const rows = l.map(sub => { const k = s.id + "|" + sub, d = progress[k] || [], m = STEPS.filter((_, i) => d.includes(i)).length; n += m; return `<tr><th class="name" scope="row">${esc(sub)}</th>${STEPS.map((t, i) => `<td><button class="${d.includes(i) ? "d" : ""}" data-pk="${esc(k)}" data-step="${i}" aria-pressed="${d.includes(i)}" aria-label="${esc(sub + "، " + t)}">${d.includes(i) ? "✓" : ""}</button></td>`).join("")}<td class="pc">${m*10}%</td></tr>`; }).join(""); const t = l.length * STEPS.length; T += t; D += n;
+    return `<section class="stage"><h3><span>${s.name}</span><span>${t ? Math.round(n/t*100) : 0}%</span></h3><div class="scroll"><table class="prog"><thead><tr><th class="name">المادة</th>${STEPS.map(t => `<th>${t}</th>`).join("")}<th>الإنجاز</th></tr></thead><tbody>${rows}</tbody></table></div></section>`; }).join("");
+  $("progBody").querySelectorAll(".scroll").forEach((e, i) => { e.scrollLeft = pos[i] || 0; }); $("progAll").textContent = "الإنجاز الكلي " + (T ? Math.round(D/T*100) : 0) + "%"; }
+$("progBody").onclick = async e => { const b = e.target.closest("[data-pk]"); if (!b || !db) return; const k = b.dataset.pk, i = Number(b.dataset.step), had = (progress[k] || []).includes(i), next = (progress[k] || []).filter(x => x !== i); if (!had) next.push(i); const old = progress; progress = {...progress, [k]: next}; renderProg();
+  try { await db.doc("meta/progress").set({cells: progress}); } catch(_) { progress = old; status("تعذر حفظ التعديل."); renderProg(); } };
+
+/* صفحة المراقب */
+const pCid = (/^\/c\/([A-Za-z0-9-]{1,60})$/.exec(location.pathname) || [])[1] || "";
+let pReqs = [], pType = "", pending = [], flushing = false;
+const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch(_) { return null; } };
+try { pending = JSON.parse(store("exam-pending") || "[]").filter(p => p && p.id); } catch(_) {}
+const savePending = () => store("exam-pending", JSON.stringify(pending));
+function pick(t){ pType = t; document.querySelectorAll("#pKinds [data-k]").forEach(b => { b.classList.toggle("on2", b.dataset.k === t); b.setAttribute("aria-pressed", b.dataset.k === t); }); $("pSel").textContent = t || "اختر نوع الطلب من الأعلى"; $("pQtyW").hidden = !(KMAP.get(t) || {}).q; $("pSend").textContent = t ? "إرسال: " + t : "إرسال الطلب للكنترول"; }
+$("pKinds").onclick = e => { const b = e.target.closest("[data-k]"); if (b) { $("pQty").value = 1; pick(b.dataset.k); $("pMsg").textContent = ""; if (pType === OTHER) $("pNote").focus(); } };
+function onPub(m){ comLoaded = true; committees = m.c ? [m.c] : []; const prev = new Map(pReqs.map(r => [r.id, r.status])); pReqs = m.reqs || [];
+  if (m.c && !$("pName").value) $("pName").value = store("exam-name-" + pCid) || m.c.proctor || "";
+  const a = pReqs.find(r => prev.has(r.id) && prev.get(r.id) !== r.status && r.status !== "new"); if (a) { saved(); $("pMsg").textContent = "رد الكنترول على " + a.type + ": " + ST[a.status]; try { navigator.vibrate && navigator.vibrate(200); } catch(_) {} } renderProc(); }
+async function flush(){ if (flushing) return; flushing = true;
+  for (const p of [...pending]) { let x = null; try { x = await fetch("/api/c/" + p.cid, {method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(p)}); } catch(_) {}
+    if (x && x.ok) { pending = pending.filter(q => q.id !== p.id); if (p.cid === pCid && !pReqs.some(r => r.id === p.id)) pReqs = [{...p, status:"new"}, ...pReqs]; $("pMsg").textContent = "وصل الطلب إلى الكنترول: " + what(p); saved(); }
+    else if (x && (x.status === 404 || x.status === 400)) { pending = pending.filter(q => q.id !== p.id); $("pMsg").textContent = "لم يُقبل الطلب. اطلب من الكنترول باركوداً جديداً."; }
+    else $("pMsg").textContent = x && x.status === 429 ? "طلبات كثيرة خلال دقيقة. سيُرسل الطلب تلقائياً بعد قليل." : "لا يوجد اتصال. سيُرسل الطلب تلقائياً عند عودة الشبكة، فأبقِ الصفحة مفتوحة."; }
+  savePending(); flushing = false; renderProc(); }
+setInterval(() => { if (pCid && pending.length) flush(); }, 5000); addEventListener("online", () => { if (pCid && pending.length) flush(); });
+const fill = (el, first, o) => { const v = el.value, h = `<option value="">${first}</option>` + o.map(([a, b]) => `<option value="${esc(a)}">${esc(b)}</option>`).join(""); if (el._h !== h) { el.innerHTML = h; el._h = h; el.value = v; if (el.selectedIndex < 0) el.value = ""; } };
+function renderProc(){ if (view !== "proc") return; const c = committees.find(x => x.id === pCid); $("pForm").hidden = !c;
+  if (!c) { $("pHead").innerHTML = `<div class="empty">${comLoaded ? "هذه اللجنة غير موجودة. اطلب من الكنترول باركوداً جديداً." : "جارٍ تحميل بيانات اللجنة…"}</div>`; return; }
+    $("pHead").innerHTML = `<div class="pcard"><div class="row sb"><div>لجنة<div class="big">${esc(c.num)}</div></div><div style="text-align:end"><b>${esc(c.proctor)}</b><div>${esc([c.place, total(c) + " طالب"].filter(Boolean).join("، "))}</div></div></div>${grades(c)}</div>`;
+  const n = cnt(c), st = STAGES.filter((_, i) => n[i]); fill($("pStage"), "كل الصفوف", (st.length ? st : STAGES).map(s => [s.id, s.name])); $("pStageW").hidden = st.length === 1;
+  fill($("pSub"), "بدون تحديد", (c.subjects || []).map(s => [s.name, s.name])); $("pSubW").hidden = !(c.subjects || []).length;
+  const all = [...pending.filter(p => p.cid === pCid && !pReqs.some(r => r.id === p.id)).map(p => ({...p, status:"wait"})), ...pReqs.filter(r => isOpen(r) || dayOf(r.ts) === today())].sort((a, b) => b.ts - a.ts);
+  $("pList").innerHTML = all.map(r => `<div class="mine"><div class="row sb"><b>${esc(what(r))}</b><span class="${ST[r.status] ? "s-" + r.status : "muted"}">${r.status === "wait" ? "جارٍ الإرسال…" : r.status === "new" ? "وصل، بانتظار الرد" : esc(ST[r.status])}</span></div><span class="small muted">${esc([fmtT(r.ts), extra(r), r.note].filter(Boolean).join("، "))}</span></div>`).join("") || '<p class="muted">لم ترسل أي طلب اليوم.</p>'; }
+$("pSend").onclick = async () => { const c = committees.find(x => x.id === pCid), nt = $("pNote").value.trim(); if (!c) return;
+  if (!pType) { $("pMsg").textContent = "اختر نوع الطلب أولاً."; return; } if (pType === OTHER && !nt) { $("pMsg").textContent = "اكتب تفاصيل الطلب في الملاحظة."; $("pNote").focus(); return; }
+  const n = cnt(c), st = STAGES.filter((_, i) => n[i]), r = makeReq(c, pType, {qty:$("pQty").value, stage:st.length === 1 ? st[0].id : $("pStage").value, subject:$("pSub").value, student:$("pStu").value, note:nt}), id = newId("r"), nm = $("pName").value.trim();
+  if (nm) { r.proctor = nm; store("exam-name-" + pCid, nm); } pending.push({...r, id}); savePending(); pick(""); $("pNote").value = ""; $("pStu").value = ""; $("pQty").value = 1; $("pMsg").textContent = "جارٍ الإرسال…"; renderProc(); flush(); };
+
+/* الاتصال */
+const api = async (p, b) => { const x = await fetch(p, b === undefined ? {} : {method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(b)}); const d = await x.json().catch(() => ({})); if (x.status === 401 && p !== "/api/login") signedOut(); if (!x.ok) throw Object.assign(new Error(d.error || "err"), {code:d.error}); return d; };
+db = {doc: p => ({set: d => api("/api/w", {op:"set",path:p,data:d}), update: d => api("/api/w", {op:"update",path:p,data:d}), delete: () => api("/api/w", {op:"delete",path:p})})};
+let S = {committees:{},requests:{},meta:{}}, first = true, sock = null, live = false, last = 0, tries = 0, poll = null, gen = 0;
+function apply(){ comLoaded = true;
+  committees = Object.entries(S.committees).map(([id, d]) => ({...d, id})).sort((a, b) => String(a.date || "").localeCompare(String(b.date || "")) || (a.order||0)-(b.order||0) || String(a.num).localeCompare(String(b.num), "ar"));
+  reqs = Object.entries(S.requests).map(([id, d]) => ({...d, id})).sort((a, b) => b.ts - a.ts);
+  if (S.meta.catalog) catalog = S.meta.catalog; progress = (S.meta.progress || {}).cells || {};
+  if (timer && !reqs.some(r => r.status === "new")) stopRing(); draw(); }
+function fresh(l){ l = l.filter(r => r.status === "new" && !own.has(r.id)); if (!l.length) return; l.forEach(r => { hot.add(r.id); setTimeout(() => hot.delete(r.id), 6000); }); alertNew(l.find(r => isUrg(r.type)) || l[l.length-1]); }
+function onCtl(m){ if (m.t === "init") { const old = S.requests, news = first ? [] : Object.entries(m.requests).filter(([id]) => !old[id]).map(([id, d]) => ({...d, id})); S = {committees:m.committees,requests:m.requests,meta:m.meta}; fresh(news);
+    if (first) { const w = Object.entries(m.requests).filter(([, d]) => d.status === "new" && Date.now() - d.ts < 36e5).map(([id, d]) => ({...d, id})); first = false; fresh(w); } apply(); }
+  else if (m.t === "ch") { const isNew = m.c === "requests" && m.d && !S.requests[m.id]; if (m.d) S[m.c][m.id] = m.d; else delete S[m.c][m.id]; if (isNew) fresh([{...m.d, id:m.id}]); apply(); } }
+const onMsg = m => pCid ? onPub(m) : onCtl(m);
+// الاتصال المباشر أولاً، وعند تعذره يجري التحديث كل 4 ثوانٍ
+function connect(){ const g = ++gen; clearInterval(poll); live = false; let w; try { w = sock = new WebSocket(location.origin.replace("http", "ws") + (pCid ? "/ws/c/" + pCid : "/ws")); } catch(_) { return; }
+  w.onmessage = e => { if (g !== gen) return; last = Date.now(); if (e.data === "pong") return; live = true; tries = 0; clearInterval(poll); poll = null; status(pCid ? "" : "متصل، والتحديث مباشر"); onMsg(JSON.parse(e.data)); };
+  w.onclose = e => { if (g !== gen) return; live = false; if (!pCid && !canEdit) return; if (e.code === 4001) { api("/api/me").catch(() => {}); } status("انقطع الاتصال المباشر، جارٍ إعادة الاتصال…"); refresh(g); poll = setInterval(() => refresh(g), 4000); setTimeout(() => { if (g === gen && !live) connect(); }, Math.min(30000, 1500 * 2 ** tries++)); }; }
+async function refresh(g){ try { const m = await api(pCid ? "/api/c/" + pCid : "/api/state"); if (g === gen && !live) { onMsg(m); status("متصل، والتحديث كل 4 ثوانٍ"); } } catch(_) {} }
+setInterval(() => { if (!live || !sock) return; if (Date.now() - last > 65000) { sock.close(); if (sock.onclose) { const c = sock.onclose; sock.onclose = null; c({}); } return; } try { sock.send("ping"); } catch(_) {} }, 25000);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && (pCid || canEdit)) { if (Date.now() - last > 30000) connect(); } });
+/* الدخول والحسابات */
+const ERR = {login:"اسم المستخدم أو كلمة المرور غير صحيحة.",locked:"محاولات كثيرة. انتظر 15 دقيقة ثم حاول مرة أخرى.",short:"كلمة المرور قصيرة، الحد الأدنى 6 خانات.",dup:"اسم المستخدم موجود من قبل.",name:"اسم المستخدم يقبل الحروف والأرقام فقط بدون مسافات.",old:"كلمة المرور الحالية غير صحيحة."};
+const errText = e => ERR[e.code] || "تعذر الاتصال، حاول مرة أخرى.";
+function signedOut(){ if (pCid) return; canEdit = false; me = null; gen++; live = false; clearInterval(poll); if (sock) try { sock.close(); } catch(_) {} S = {committees:{},requests:{},meta:{}}; committees = []; reqs = []; first = true; stopRing(); if ($("dlg").open) $("dlg").close(); authReady = true; status(""); route(); }
+function signedIn(u){ me = u; canEdit = true; authReady = true; status("جارٍ التحميل…"); route(); showSound(); awake(); connect(); }
+$("lForm").onsubmit = async e => { e.preventDefault(); $("lGo").disabled = true; $("lMsg").textContent = ""; try { const u = await api("/api/login", {name:$("lName").value, pass:$("lPass").value}); $("lPass").value = ""; signedIn(u); } catch(x) { $("lMsg").textContent = errText(x); } $("lGo").disabled = false; };
+$("outBtn").onclick = async () => { try { await api("/api/logout", {}); signedOut(); } catch(_) { if (canEdit) status("تعذر تسجيل الخروج، حاول مرة أخرى."); } };
+async function renderUsers(){ if (view !== "users" || !me) return; const ad = me.role === "admin"; $("uAddBox").hidden = $("uListBox").hidden = !ad; if (!ad || renderUsers.got) return; renderUsers.got = true;
+  try { const l = await api("/api/users", {}); $("uList").innerHTML = l.map(u => `<div class="row sb" style="padding:12px 0;border-bottom:1px solid var(--line)"><div><b dir="auto">${esc(u.name)}</b> <span class="small muted">${u.role === "admin" ? "مدير" : "كنترول"}</span></div>${u.role === "admin" ? "" : `<button data-udel="${esc(u.name)}">حذف</button>`}</div>`).join(""); } catch(_) { renderUsers.got = false; } }
+const usersAgain = () => { renderUsers.got = false; renderUsers(); };
+$("uList").onclick = async e => { const b = e.target.closest("[data-udel]"); if (b && sure(b, "تأكيد الحذف")) { try { await api("/api/users/del", {name:b.dataset.udel}); } catch(x) { $("uMsg").textContent = errText(x); } usersAgain(); } };
+$("uForm").onsubmit = async e => { e.preventDefault(); try { await api("/api/users/add", {name:$("uName").value, pass:$("uPass").value}); $("uMsg").textContent = "تمت إضافة الحساب " + $("uName").value; $("uForm").reset(); usersAgain(); } catch(x) { $("uMsg").textContent = errText(x); } };
+$("wForm").onsubmit = async e => { e.preventDefault(); try { await api("/api/password", {old:$("wOld").value, pass:$("wNew").value}); $("wForm").reset(); $("wMsg").textContent = "تم تغيير كلمة المرور."; } catch(x) { $("wMsg").textContent = errText(x); } };
+if (navigator.serviceWorker && !pCid) navigator.serviceWorker.register("/sw.js").catch(() => {});
+async function boot(){ pick(""); editUi(); route(); showSound(); if (pCid) { status(""); connect(); if (pending.length) flush(); return; }
+  for (;;) { try { const x = await fetch("/api/me"); if (x.ok) return signedIn(await x.json()); if (x.status === 401) return signedOut(); } catch(_) {} status("تعذر الاتصال، جارٍ المحاولة مرة أخرى…"); await new Promise(r => setTimeout(r, 3000)); } }
+boot();
+}
+</script>
+</body>
+</html>
