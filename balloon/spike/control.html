@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>منطاد الصوت</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#12202b;color:#eef4f7;font:17px/1.6 system-ui,Tahoma,sans-serif}
+main{max-width:680px;margin:auto;padding:20px 16px;display:grid;gap:16px}
+h1{font-size:22px;margin:0}h2{font-size:18px;margin:0}p{margin:0}
+section{background:#1b2e3c;border-radius:8px;padding:16px;display:grid;gap:12px}
+.row{display:grid;grid-template-columns:90px 1fr 76px;gap:10px;align-items:center}
+.row b{direction:ltr;text-align:left;font-variant-numeric:tabular-nums}
+.bar{height:22px;background:#0a1319;border-radius:4px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:#4cc38a}.bar i.loud{background:#ff6b5e}
+button,select,input[type=number]{min-height:46px;border:0;border-radius:6px;font:inherit;padding:0 12px;width:100%}
+button{background:#ffc857;color:#12202b;font-weight:600}button:disabled{opacity:.45}
+select,input[type=number]{background:#0a1319;color:inherit}
+input[type=range]{width:100%;direction:ltr;accent-color:#ffc857;height:32px}
+.check{display:flex;gap:10px;align-items:center;min-height:44px}.check input{width:22px;height:22px}
+</style></head><body><main>
+<h1>منطاد الصوت</h1>
+<section><h2>1. المايكان</h2>
+<button id="mic">تشغيل المايكين</button>
+<label>مايك اليسار<select id="d0"></select></label>
+<label>مايك اليمين<select id="d1"></select></label>
+<p id="micmsg" role="status"></p>
+<div class="row"><span>يسار</span><div class="bar"><i id="b0"></i></div><b id="v0">--</b></div>
+<div class="row"><span>يمين</span><div class="bar"><i id="b1"></i></div><b id="v1">--</b></div>
+</section>
+<section><h2>2. المعايرة</h2>
+<p>شغّل صوتًا ثابتًا في منتصف المسافة بين المايكين، واكتب قراءة تطبيق قياس الصوت.</p>
+<input type="number" id="ref" value="70" min="30" max="120" aria-label="قراءة التطبيق بالديسبل">
+<button id="cal" disabled>معايرة (4 ثوانٍ)</button><p id="calmsg" role="status"></p>
+</section>
+<section><h2>3. سبايك</h2>
+<button id="ble">اتصال بسبايك</button><p id="blemsg" role="status">غير متصل</p>
+<label class="check"><input type="checkbox" id="auto">توجيه الكاميرا نحو الصوت تلقائيًا</label>
+<label class="check"><input type="checkbox" id="rev">عكس الاتجاه</label>
+<div class="row"><span>الزاوية</span><input type="range" id="ang" min="-80" max="80" value="0" aria-label="الزاوية"><b id="angv">0°</b></div>
+<div class="row"><span>حد الصوت</span><input type="range" id="lim" min="30" max="110" value="65" aria-label="حد الصوت"><b id="limv"></b></div>
+<div class="row"><span>الحساسية</span><input type="range" id="sens" min="2" max="20" value="8" aria-label="الحساسية"><b id="sensv"></b></div>
+<button id="center">توسيط الكاميرا</button>
+</section></main><script>
+const $=id=>document.getElementById(id)
+// ---------- المايكان ----------
+let ctx,streams=[],an=[],raw=[0,0],off=[100,100],pw=[1e-10,1e-10],cal=null,run=0
+const grab=id=>navigator.mediaDevices.getUserMedia({audio:{deviceId:id?{exact:id}:undefined,
+  echoCancellation:false,noiseSuppression:false,autoGainControl:false}})
+const stop=()=>{streams.flatMap(s=>s.getTracks()).forEach(t=>t.stop());streams=[];an=[];$('cal').disabled=true;cal=null}
+const key=()=>'cal|'+$('d0').value+'|'+$('d1').value
+async function list(){
+  const l=(await navigator.mediaDevices.enumerateDevices())
+    .filter(d=>d.kind==='audioinput'&&!['default','communications'].includes(d.deviceId))
+  for(const i of[0,1]){
+    const old=$('d'+i).value||localStorage['d'+i]
+    $('d'+i).replaceChildren(...l.map(d=>new Option(d.label||'مايك',d.deviceId)))
+    if(l.some(d=>d.deviceId===old))$('d'+i).value=old
+    else if(l[i])$('d'+i).value=l[i].deviceId
+  }
+}
+async function openMics(){
+  const me=++run
+  try{
+    stop()
+    if(!$('d0').value){(await grab()).getTracks().forEach(t=>t.stop());await list()}
+    const ids=[$('d0').value,$('d1').value]
+    if(ids[0]===ids[1]){$('micmsg').textContent='اختر سماعة مختلفة في كل قائمة.';return}
+    const got=[]
+    for(const id of ids)got.push(await grab(id))
+    if(me!==run){got.flatMap(s=>s.getTracks()).forEach(t=>t.stop());return}
+    streams=got
+    ctx??=new AudioContext();await ctx.resume()
+    an=got.map(s=>{const a=ctx.createAnalyser();a.fftSize=4096;ctx.createMediaStreamSource(s).connect(a);return a})
+    got.forEach(s=>s.getTracks()[0].onended=()=>{stop();$('micmsg').textContent='انفصلت إحدى السماعتين. أعد توصيلها ثم اضغط تشغيل المايكين.'})
+    localStorage.d0=ids[0];localStorage.d1=ids[1]
+    const saved=localStorage[key()];off=saved?JSON.parse(saved):[100,100]
+    $('micmsg').textContent=saved?'المايكان يعملان بالمعايرة المحفوظة.':'المايكان يعملان. نفّذ المعايرة قبل الاعتماد على الأرقام.'
+    $('cal').disabled=false
+  }catch(e){stop();$('micmsg').textContent='تعذر تشغيل المايكين. تأكد من السماح بالمايك ومن التوصيل. ('+e.name+')'}
+}
+$('mic').onclick=openMics;$('d0').onchange=$('d1').onchange=openMics
+$('cal').onclick=()=>{
+  const ref=+$('ref').value
+  if(!(ref>=30&&ref<=120)){$('calmsg').textContent='اكتب رقمًا بين 30 و120.';return}
+  $('cal').disabled=true;$('calmsg').textContent='جارٍ القياس، أبقِ الصوت ثابتًا...'
+  const c=cal={p:[0,0],n:0}
+  setTimeout(()=>{
+    if(cal!==c)return
+    cal=null;$('cal').disabled=false
+    const d=c.p.map(p=>10*Math.log10(p/c.n+1e-10))
+    if(Math.min(...d)<-75){$('calmsg').textContent='الصوت ضعيف في أحد المايكين. ارفع الصوت وأعد المعايرة.';return}
+    off=d.map(x=>ref-x);localStorage[key()]=JSON.stringify(off)
+    $('calmsg').textContent='تمت المعايرة وحُفظت.'
+  },4000)
+}
+// ---------- سبايك (بروتوكول Pybricks) ----------
+const SVC='c5f50001-8280-46da-89f4-6d8031e4aeef',CHR='c5f50002-8280-46da-89f4-6d8031e4aeef'
+let chr=null,ready=false,sent=null,busy=false,angle=0,moved=0
+function setReady(r){
+  if(r&&!ready)sent=null
+  ready=r
+  $('blemsg').textContent=r?'✅ متصل والبرنامج يعمل':'متصل. اضغط الزر الأوسط في سبايك لتشغيل البرنامج.'
+}
+function onEvent(e){
+  const v=e.target.value
+  if(v.getUint8(0)===0&&v.byteLength>=5)setReady(!!(v.getUint32(1,true)&64))
+  if(v.getUint8(0)===1&&new TextDecoder().decode(new Uint8Array(v.buffer,v.byteOffset+1,v.byteLength-1)).includes('rdy'))setReady(true)
+}
+$('ble').onclick=async()=>{
+  if(!navigator.bluetooth){$('blemsg').textContent='افتح الصفحة بمتصفح كروم على ويندوز.';return}
+  try{
+    const dev=await navigator.bluetooth.requestDevice({filters:[{services:[SVC]}]})
+    $('blemsg').textContent='جارٍ الاتصال...'
+    dev.ongattserverdisconnected=()=>{chr=null;ready=false;$('ble').disabled=false;$('blemsg').textContent='انقطع الاتصال. اضغط اتصال من جديد.'}
+    const c=await(await(await dev.gatt.connect()).getPrimaryService(SVC)).getCharacteristic(CHR)
+    setReady(false);c.oncharacteristicvaluechanged=onEvent;await c.startNotifications()
+    chr=c;$('ble').disabled=true
+  }catch(e){$('blemsg').textContent=e.name==='NotFoundError'?'لم يتم اختيار سبايك.':'تعذر الاتصال. أغلق صفحة Pybricks ثم حاول مجددًا. ('+e.name+')'}
+}
+async function push(){
+  const a=$('rev').checked?-angle:angle
+  if(!chr||!ready||busy||a===sent)return
+  busy=true
+  try{await chr.writeValueWithResponse(new Uint8Array([6,...new TextEncoder().encode(a+'\n')]));sent=a}catch{}
+  busy=false
+}
+// ---------- الحلقة ----------
+function aim(a){angle=Math.max(-80,Math.min(80,Math.round(a)));$('ang').value=angle;moved=Date.now()}
+const buf=new Float32Array(4096)
+setInterval(()=>{
+  if(an.length){
+    const p=an.map(a=>{a.getFloatTimeDomainData(buf);let m=0,s=0;for(const x of buf)m+=x;m/=buf.length;for(const x of buf)s+=(x-m)**2;return s/buf.length})
+    if(cal){cal.p[0]+=p[0];cal.p[1]+=p[1];cal.n++}
+    pw=pw.map((o,i)=>o*.8+p[i]*.2)                       // تنعيم نحو نصف ثانية
+    raw=pw.map((x,i)=>10*Math.log10(x+1e-10)+off[i])
+    const diff=raw[1]-raw[0]
+    if($('auto').checked&&!cal&&Math.max(...raw)>=+$('lim').value&&Math.abs(diff)>=2&&Date.now()-moved>1200){
+      const a=Math.max(-80,Math.min(80,diff*$('sens').value))
+      if(Math.abs(a-angle)>=8)aim(a)                      // تجاهل الاهتزاز الصغير
+    }
+  }
+  for(const i of[0,1]){
+    $('v'+i).textContent=an.length?Math.max(0,raw[i]).toFixed(0)+' dB':'--'
+    $('b'+i).style.width=an.length?Math.max(0,Math.min(100,(raw[i]-30)/.9))+'%':0
+    $('b'+i).className=raw[i]>=+$('lim').value?'loud':''
+  }
+  $('angv').textContent=angle+'°';$('limv').textContent=$('lim').value+' dB';$('sensv').textContent=$('sens').value
+  push()
+},100)
+$('ang').oninput=e=>{$('auto').checked=false;aim(+e.target.value)}
+$('center').onclick=()=>{$('auto').checked=false;aim(0)}
+</script></body></html>
