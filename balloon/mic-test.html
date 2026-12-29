@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>اختبار المايكين</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#12202b;color:#eef4f7;font:17px/1.6 system-ui,Tahoma,sans-serif}
+main{max-width:640px;margin:auto;padding:20px 16px;display:grid;gap:16px}
+h1{font-size:22px;margin:0}p{margin:0}
+section{background:#1b2e3c;border-radius:8px;padding:16px;display:grid;gap:12px}
+.row{display:grid;grid-template-columns:70px 1fr 60px;gap:10px;align-items:center}
+.row b{direction:ltr;text-align:left;font-variant-numeric:tabular-nums}
+.bar{height:22px;background:#0a1319;border-radius:4px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:#4cc38a}
+button,select{min-height:46px;border:0;border-radius:6px;font:inherit;padding:0 12px;width:100%}
+button{background:#ffc857;color:#12202b;font-weight:600}
+button:disabled{opacity:.45}
+select{background:#0a1319;color:inherit}
+#result{font-size:19px;font-weight:600}
+[hidden]{display:none!important}
+</style></head><body><main>
+<h1>اختبار المايكين</h1>
+<p>لا يُسجَّل الصوت ولا يُرسل إلى أي مكان.</p>
+<section>
+<button id="start">تشغيل المايك</button>
+<label id="devbox" hidden>اختر جهاز المايكين<select id="dev"></select></label>
+<p id="msg" role="alert" hidden></p>
+</section>
+<section>
+<div class="row"><span>القناة 1</span><div class="bar"><i id="b0"></i></div><b id="v0">--</b></div>
+<div class="row"><span>القناة 2</span><div class="bar"><i id="b1"></i></div><b id="v1">--</b></div>
+</section>
+<section>
+<button id="t0" disabled>1) اضغط ثم تكلم 4 ثوانٍ قرب المايك الأول</button>
+<button id="t1" disabled>2) اضغط ثم تكلم 4 ثوانٍ قرب المايك الثاني</button>
+<p id="result" role="status"></p>
+<p id="detail" dir="ltr"></p>
+</section>
+</main><script>
+const $=id=>document.getElementById(id)
+let ctx,stream,an=[],lv=[-100,-100],test=null,res=[],run=0
+const say=t=>{$('msg').textContent=t;$('msg').hidden=!t}
+async function open(id){
+  const me=++run
+  stream?.getTracks().forEach(t=>t.stop())
+  await ctx?.close();ctx=null
+  res=[];test=null;$('result').textContent=$('detail').textContent=''
+  $('t0').disabled=$('t1').disabled=true
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({audio:{
+      deviceId:id?{exact:id}:undefined,channelCount:{ideal:2},
+      echoCancellation:false,noiseSuppression:false,autoGainControl:false}})
+  }catch(e){
+    say(e.name==='NotAllowedError'?'لم يُسمح باستخدام المايك. اضغط الرمز بجانب عنوان الصفحة واسمح به، ثم أعد المحاولة.'
+      :e.name==='NotFoundError'?'لم يُعثر على مايك. تأكد أن الجهاز موصول بويندوز.'
+      :'تعذر تشغيل المايك. أغلق البرامج التي تستخدمه ثم أعد المحاولة. ('+e.name+')')
+    return
+  }
+  if(me!==run)return
+  say('')
+  ctx=new AudioContext();await ctx.resume()
+  const src=ctx.createMediaStreamSource(stream),sp=ctx.createChannelSplitter(2)
+  src.connect(sp)
+  an=[0,1].map(i=>{const a=ctx.createAnalyser();a.fftSize=4096;sp.connect(a,i);return a})
+  const cur=stream.getAudioTracks()[0].getSettings().deviceId
+  const list=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audioinput')
+  $('dev').replaceChildren(...list.map(d=>new Option(d.label||'مايك',d.deviceId,false,d.deviceId===cur)))
+  $('devbox').hidden=false
+  $('start').hidden=true
+  $('t0').disabled=false
+}
+const buf=new Float32Array(4096)
+setInterval(()=>{
+  if(!ctx)return
+  const pw=an.map(a=>{a.getFloatTimeDomainData(buf);let s=0;for(const x of buf)s+=x*x;return s/buf.length})
+  lv=pw.map(p=>10*Math.log10(p+1e-10))
+  lv.forEach((d,i)=>{
+    $('b'+i).style.width=Math.max(0,Math.min(100,(d+80)*1.25))+'%'
+    $('v'+i).textContent=Math.max(0,Math.round(d+100))
+  })
+  if(test){test.p[0]+=pw[0];test.p[1]+=pw[1];test.n++}
+},80)
+function record(i){
+  $('t0').disabled=$('t1').disabled=true
+  $('result').textContent='تكلم الآن...';$('detail').textContent=''
+  const me=run
+  test={p:[0,0],n:0}
+  setTimeout(()=>{
+    if(me!==run)return
+    const d=test.p.map(p=>10*Math.log10(p/test.n+1e-10));test=null
+    $('t0').disabled=false
+    if(Math.max(...d)<-60){$('result').textContent='الصوت ضعيف جدًا. أعد الخطوة وتكلم أقرب.';$('t1').disabled=!i&&!res[0];return}
+    res[i]=d;$('t1').disabled=false
+    if(i===0){res[1]=null;$('result').textContent='تم. انتقل إلى الخطوة الثانية.'}
+    else verdict()
+  },4000)
+}
+function verdict(){
+  const a=res[0][0]-res[0][1],b=res[1][0]-res[1][1]   // فرق القناتين في كل خطوة
+  $('result').textContent=
+    Math.abs(a-b)>=4?'✅ المايكان منفصلان: نستطيع معرفة جهة الصوت.'
+    :Math.min(res[0][1],res[1][1])<-90||Math.min(res[0][0],res[1][0])<-90?'❌ تصل قناة واحدة فقط: نقيس شدة الصوت دون جهته.'
+    :Math.abs(a)<.3&&Math.abs(b)<.3?'❌ المايكان مدموجان: نقيس شدة الصوت دون جهته.'
+    :'⚠️ الفرق غير واضح. أبعد المايكين عن بعضهما وأعد الاختبار.'
+  $('detail').textContent=`diff 1: ${a.toFixed(1)} dB | diff 2: ${b.toFixed(1)} dB`
+}
+$('start').onclick=()=>open()
+$('dev').onchange=e=>open(e.target.value)
+$('t0').onclick=()=>record(0)
+$('t1').onclick=()=>record(1)
+</script></body></html>
