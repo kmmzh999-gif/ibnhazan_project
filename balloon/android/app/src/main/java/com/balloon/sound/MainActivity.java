@@ -7,6 +7,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.view.TextureView;
 import android.view.ViewGroup;
+import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
@@ -46,6 +47,14 @@ public class MainActivity extends Activity {
         root.setOrientation(LinearLayout.VERTICAL);
         root.addView(video, new LinearLayout.LayoutParams(-1, 0, 45));
         root.addView(web, new LinearLayout.LayoutParams(-1, 0, 55));
+        root.setBackgroundColor(0xFF12202B);
+        if (Build.VERSION.SDK_INT >= 35)          // المحتوى يمتد تحت أشرطة النظام في أندرويد 15+
+            root.setOnApplyWindowInsetsListener((v, in) -> {
+                android.graphics.Insets i = in.getInsets(WindowInsets.Type.systemBars()
+                    | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
+                v.setPadding(i.left, i.top, i.right, i.bottom);
+                return WindowInsets.CONSUMED;
+            });
         setContentView(root);
         camera = new Camera(this, tv);
         hub = new Hub(this);
