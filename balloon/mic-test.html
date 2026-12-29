@@ -23,12 +23,13 @@ select{background:#0a1319;color:inherit}
 <p>لا يُسجَّل الصوت ولا يُرسل إلى أي مكان.</p>
 <section>
 <button id="start">تشغيل المايك</button>
-<label id="devbox" hidden>اختر جهاز المايكين<select id="dev"></select></label>
+<div id="devbox" hidden><label>المايك الأول<select id="dev"></select></label>
+<label>المايك الثاني<select id="dev2"></select></label></div>
 <p id="msg" role="alert" hidden></p>
 </section>
 <section>
-<div class="row"><span>القناة 1</span><div class="bar"><i id="b0"></i></div><b id="v0">--</b></div>
-<div class="row"><span>القناة 2</span><div class="bar"><i id="b1"></i></div><b id="v1">--</b></div>
+<div class="row"><span>الأول</span><div class="bar"><i id="b0"></i></div><b id="v0">--</b></div>
+<div class="row"><span>الثاني</span><div class="bar"><i id="b1"></i></div><b id="v1">--</b></div>
 </section>
 <section>
 <button id="t0" disabled>1) اضغط ثم تكلم 4 ثوانٍ قرب المايك الأول</button>
@@ -38,18 +39,20 @@ select{background:#0a1319;color:inherit}
 </section>
 </main><script>
 const $=id=>document.getElementById(id)
-let ctx,stream,an=[],lv=[-100,-100],test=null,res=[],run=0
+let ctx,streams=[],dual=false,an=[],lv=[-100,-100],test=null,res=[],run=0
 const say=t=>{$('msg').textContent=t;$('msg').hidden=!t}
-async function open(id){
+const grab=id=>navigator.mediaDevices.getUserMedia({audio:{
+  deviceId:id?{exact:id}:undefined,channelCount:{ideal:2},
+  echoCancellation:false,noiseSuppression:false,autoGainControl:false}})
+async function open(id,id2){
   const me=++run
-  stream?.getTracks().forEach(t=>t.stop())
+  streams.flatMap(x=>x.getTracks()).forEach(t=>t.stop());streams=[]
   await ctx?.close();ctx=null
   res=[];test=null;$('result').textContent=$('detail').textContent=''
   $('t0').disabled=$('t1').disabled=true
   try{
-    stream=await navigator.mediaDevices.getUserMedia({audio:{
-      deviceId:id?{exact:id}:undefined,channelCount:{ideal:2},
-      echoCancellation:false,noiseSuppression:false,autoGainControl:false}})
+    streams.push(await grab(id))
+    if(id2)streams.push(await grab(id2))
   }catch(e){
     say(e.name==='NotAllowedError'?'لم يُسمح باستخدام المايك. اضغط الرمز بجانب عنوان الصفحة واسمح به، ثم أعد المحاولة.'
       :e.name==='NotFoundError'?'لم يُعثر على مايك. تأكد أن الجهاز موصول بويندوز.'
@@ -59,12 +62,17 @@ async function open(id){
   if(me!==run)return
   say('')
   ctx=new AudioContext();await ctx.resume()
-  const src=ctx.createMediaStreamSource(stream),sp=ctx.createChannelSplitter(2)
-  src.connect(sp)
-  an=[0,1].map(i=>{const a=ctx.createAnalyser();a.fftSize=4096;sp.connect(a,i);return a})
-  const cur=stream.getAudioTracks()[0].getSettings().deviceId
+  dual=!!id2
+  const mk=()=>{const a=ctx.createAnalyser();a.fftSize=4096;return a}
+  an=[mk(),mk()]
+  const src=streams.map(x=>ctx.createMediaStreamSource(x))
+  if(dual)src.forEach((x,i)=>x.connect(an[i]))      // جهازان: مايك من كل جهاز
+  else{const sp=ctx.createChannelSplitter(2);src[0].connect(sp);an.forEach((x,i)=>sp.connect(x,i))}
+  const cur=streams[0].getAudioTracks()[0].getSettings().deviceId
   const list=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audioinput')
   $('dev').replaceChildren(...list.map(d=>new Option(d.label||'مايك',d.deviceId,false,d.deviceId===cur)))
+  $('dev2').replaceChildren(new Option('القناة الثانية من الجهاز نفسه',''),
+    ...list.filter(d=>d.deviceId!==cur).map(d=>new Option(d.label||'مايك',d.deviceId,false,d.deviceId===id2)))
   $('devbox').hidden=false
   $('start').hidden=true
   $('t0').disabled=false
@@ -99,13 +107,14 @@ function verdict(){
   const a=res[0][0]-res[0][1],b=res[1][0]-res[1][1]   // فرق القناتين في كل خطوة
   $('result').textContent=
     Math.abs(a-b)>=4?'✅ المايكان منفصلان: نستطيع معرفة جهة الصوت.'
+    :dual?'❌ لا يظهر فرق بين المايكين. تأكد أن كل قائمة عليها سماعة مختلفة، وأبعد السماعتين ثم أعد الاختبار.'
     :Math.min(res[0][1],res[1][1])<-90||Math.min(res[0][0],res[1][0])<-90?'❌ تصل قناة واحدة فقط: نقيس شدة الصوت دون جهته.'
     :Math.abs(a)<.3&&Math.abs(b)<.3?'❌ المايكان مدموجان: نقيس شدة الصوت دون جهته.'
     :'⚠️ الفرق غير واضح. أبعد المايكين عن بعضهما وأعد الاختبار.'
   $('detail').textContent=`diff 1: ${a.toFixed(1)} dB | diff 2: ${b.toFixed(1)} dB`
 }
 $('start').onclick=()=>open()
-$('dev').onchange=e=>open(e.target.value)
+$('dev').onchange=$('dev2').onchange=()=>open($('dev').value,$('dev2').value===$('dev').value?'':$('dev2').value)
 $('t0').onclick=()=>record(0)
 $('t1').onclick=()=>record(1)
 </script></body></html>
