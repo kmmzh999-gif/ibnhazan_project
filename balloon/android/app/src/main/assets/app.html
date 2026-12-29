@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>منطاد الصوت</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#12202b;color:#eef4f7;font:17px/1.6 system-ui,Tahoma,sans-serif}
+main{max-width:680px;margin:auto;padding:20px 16px;display:grid;gap:16px}
+h1{font-size:22px;margin:0}h2{font-size:18px;margin:0}p{margin:0}
+section{background:#1b2e3c;border-radius:8px;padding:16px;display:grid;gap:12px}
+.row{display:grid;grid-template-columns:90px 1fr 76px;gap:10px;align-items:center}
+.row b{direction:ltr;text-align:left;font-variant-numeric:tabular-nums}
+.bar{height:22px;background:#0a1319;border-radius:4px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:#4cc38a}.bar i.loud{background:#ff6b5e}
+button,select,input:not([type=range],[type=checkbox]){min-height:46px;border:0;border-radius:6px;font:inherit;padding:0 12px;width:100%}
+button{background:#ffc857;color:#12202b;font-weight:600}button:disabled{opacity:.45}
+select,input:not([type=range],[type=checkbox]){background:#0a1319;color:inherit}
+input[type=range]{width:100%;direction:ltr;accent-color:#ffc857;height:32px}
+.check{display:flex;gap:10px;align-items:center;min-height:48px}.check input{width:22px;height:22px}
+</style></head><body><main>
+<h1>منطاد الصوت</h1>
+<section><h2>الكاميرا</h2>
+<label>عنوان IP للكاميرا<input id="ip" dir="ltr" inputmode="decimal" placeholder="192.168.1.20" autocomplete="off"></label>
+<label>رمز التحقق<input id="code" type="password" dir="ltr" autocomplete="off"></label>
+<button id="cam">عرض الكاميرا</button><p id="cammsg" role="status">الجهاز اللوحي والكاميرا يجب أن يكونا على الواي فاي نفسه.</p>
+</section>
+<section><h2>1. سبايك</h2>
+<button id="ble">اتصال بسبايك</button><p id="blemsg" role="status">غير متصل</p>
+<label class="check"><input type="checkbox" id="auto">توجيه الكاميرا نحو الصوت تلقائيًا</label>
+<label class="check"><input type="checkbox" id="rev">عكس الاتجاه</label>
+<div class="row"><span>الزاوية</span><input type="range" id="ang" min="-80" max="80" value="0" aria-label="الزاوية"><b id="angv">0°</b></div>
+<div class="row"><span>حد الصوت</span><input type="range" id="lim" min="30" max="110" value="65" aria-label="حد الصوت"><b id="limv"></b></div>
+<div class="row"><span>الحساسية</span><input type="range" id="sens" min="2" max="20" value="8" aria-label="الحساسية"><b id="sensv"></b></div>
+<button id="center">توسيط الكاميرا</button>
+</section>
+<section><h2>2. المايكان</h2>
+<button id="mic">تشغيل المايكين</button>
+<label>مايك اليسار<select id="d0"></select></label>
+<label>مايك اليمين<select id="d1"></select></label>
+<p id="micmsg" role="status"></p>
+<div class="row"><span>يسار</span><div class="bar"><i id="b0"></i></div><b id="v0">--</b></div>
+<div class="row"><span>يمين</span><div class="bar"><i id="b1"></i></div><b id="v1">--</b></div>
+</section>
+<section><h2>3. المعايرة</h2>
+<p>شغّل صوتًا ثابتًا في منتصف المسافة بين المايكين، واكتب قراءة تطبيق قياس الصوت.</p>
+<input type="number" id="ref" value="70" min="30" max="120" aria-label="قراءة التطبيق بالديسبل">
+<button id="cal" disabled>معايرة (4 ثوانٍ)</button><p id="calmsg" role="status"></p>
+</section>
+</main><script>
+const $=id=>document.getElementById(id)
+let raw=[-100,-100],off=[100,100],pw=null,live=false,cal=null,angle=0,moved=0
+const MIC={
+  two:'✅ السماعتان تعملان معًا.',
+  stereo:'المايك يعمل بقناتين. التوجيه التلقائي ينجح فقط إذا اختلفت القناتان.',
+  mono:'مايك واحد: تظهر شدة الصوت دون جهته.',
+  same:'هذا الجهاز لا يسمح بقراءة السماعتين معًا. اختر المايك نفسه في القائمتين، أو استخدم نسخة اللابتوب.',
+  failed:'تعذر تشغيل المايك. أغلق التطبيقات التي تستخدمه.',
+  lost:'انفصل المايك. أعد توصيله ثم اضغط تشغيل.',
+  paused:'توقف المايك لأن التطبيق خرج من الشاشة. اضغط تشغيل.',
+  denied:'لم يُسمح بالمايك. فعّله من إعدادات التطبيق.'}
+const BLE={
+  scanning:'جارٍ البحث عن سبايك...',connecting:'جارٍ الاتصال...',
+  press:'متصل. اضغط الزر الأوسط في سبايك لتشغيل البرنامج.',ready:'✅ متصل والبرنامج يعمل',
+  off:'شغّل البلوتوث ثم حاول مجددًا.',denied:'لم يُسمح بالبلوتوث. فعّله من إعدادات التطبيق.',
+  notfound:'لم يُعثر على سبايك. تأكد أنه يعمل بنظام Pybricks وغير متصل بجهاز آخر، وشغّل الموقع (GPS) في أندرويد 11 وأقدم.',
+  failed:'تعذر الاتصال. أطفئ سبايك وشغّله ثم حاول مجددًا.',lost:'انقطع الاتصال. اضغط اتصال من جديد.'}
+const key=()=>'cal|'+$('d0').selectedOptions[0]?.text+'|'+$('d1').selectedOptions[0]?.text
+function onMicState(s){
+  live=['two','stereo','mono'].includes(s);pw=null;cal=null
+  $('cal').disabled=!live;$('calmsg').textContent=''
+  $('micmsg').textContent=MIC[s];draw()
+  if(live){const c=localStorage[key()];off=c?JSON.parse(c):[100,100]
+    $('micmsg').textContent+=c?' المعايرة محفوظة.':' نفّذ المعايرة قبل الاعتماد على الأرقام.'}
+}
+function onBle(s){$('blemsg').textContent=BLE[s];$('ble').disabled=['scanning','connecting','press','ready'].includes(s)}
+function onCam(s,why){
+  $('cammsg').textContent=s==='live'?'✅ البث يعمل.':s==='connecting'?'جارٍ فتح البث...'
+    :'تعذر فتح البث. تأكد من IP ورمز التحقق ومن تفعيل RTSP أو البث المحلي في تطبيق إزفيز. ('+why+')'
+}
+$('ip').value=localStorage.ip||'';$('code').value=localStorage.code||''
+$('cam').onclick=()=>{
+  const ip=$('ip').value.trim(),code=$('code').value.trim()
+  if(!/^\d{1,3}(\.\d{1,3}){3}$/.test(ip)||!code){$('cammsg').textContent='اكتب عنوان IP صحيحًا ورمز التحقق.';return}
+  localStorage.ip=ip;localStorage.code=code;App.camera(ip,code)
+}
+function list(){
+  const l=JSON.parse(App.devices())
+  for(const i of[0,1]){
+    const old=$('d'+i).value
+    $('d'+i).replaceChildren(...l.map(d=>new Option(d[1],d[0])))
+    if(l.some(d=>String(d[0])===old))$('d'+i).value=old
+    else if(l.length)$('d'+i).value=l[0][0]
+  }
+}
+function openMics(){
+  if(!$('d0').value){$('micmsg').textContent='لا يوجد مايك.';return}
+  App.startMics(+$('d0').value,+$('d1').value)
+}
+$('mic').onclick=()=>{list();openMics()}
+$('d0').onchange=$('d1').onchange=openMics
+$('ble').onclick=()=>App.connect()
+$('cal').onclick=()=>{
+  const ref=+$('ref').value
+  if(!(ref>=30&&ref<=120)){$('calmsg').textContent='اكتب رقمًا بين 30 و120.';return}
+  $('cal').disabled=true;$('calmsg').textContent='جارٍ القياس، أبقِ الصوت ثابتًا...'
+  const c=cal={p:[0,0],n:0}
+  setTimeout(()=>{
+    if(cal!==c)return
+    cal=null;$('cal').disabled=false
+    const d=c.p.map(p=>10*Math.log10(p/c.n+1e-10))
+    if(!c.n||Math.min(...d)<-75){$('calmsg').textContent='الصوت ضعيف. ارفع الصوت وأعد المعايرة.';return}
+    off=d.map(x=>ref-x);localStorage[key()]=JSON.stringify(off)
+    $('calmsg').textContent='تمت المعايرة وحُفظت.'
+  },4000)
+}
+function send(){App.angle($('rev').checked?-angle:angle)}
+function aim(a){angle=Math.max(-80,Math.min(80,Math.round(a)));$('ang').value=angle;moved=Date.now();send();draw()}
+function onLevels(l,r){
+  if(!live)return
+  const p=[l,r].map(x=>10**(x/10))
+  if(cal){cal.p[0]+=p[0];cal.p[1]+=p[1];cal.n++}
+  pw=pw?pw.map((o,i)=>o*.8+p[i]*.2):p
+  raw=pw.map((x,i)=>10*Math.log10(x+1e-10)+off[i])
+  const diff=raw[1]-raw[0]
+  if($('auto').checked&&!cal&&Math.max(...raw)>=+$('lim').value&&Math.abs(diff)>=2&&Date.now()-moved>1200){
+    const a=Math.max(-80,Math.min(80,diff*$('sens').value))
+    if(Math.abs(a-angle)>=8)aim(a)
+  }
+  draw()
+}
+function draw(){
+  for(const i of[0,1]){
+    $('v'+i).textContent=live?Math.max(0,raw[i]).toFixed(0)+' dB':'--'
+    $('b'+i).style.width=live?Math.max(0,Math.min(100,(raw[i]-30)/.9))+'%':0
+    $('b'+i).className=raw[i]>=+$('lim').value?'loud':''
+  }
+  $('angv').textContent=angle+'°';$('limv').textContent=$('lim').value+' dB';$('sensv').textContent=$('sens').value
+}
+$('ang').oninput=e=>{$('auto').checked=false;aim(+e.target.value)}
+$('center').onclick=()=>{$('auto').checked=false;aim(0)}
+$('rev').onchange=send
+$('lim').oninput=$('sens').oninput=draw
+list();send();draw()
+</script></body></html>
