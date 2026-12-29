@@ -120,8 +120,8 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void startMics(int l, int r) {
             runOnUiThread(() -> { left = l; right = r; MainActivity.this.startMics(); });
         }
-        @JavascriptInterface public void camera(String ip, String code) {
-            runOnUiThread(() -> { video.setVisibility(ViewGroup.VISIBLE); camera.start(ip, code); });
+        @JavascriptInterface public void camera(String ip, String user, String pass, String path) {
+            runOnUiThread(() -> { video.setVisibility(ViewGroup.VISIBLE); camera.start(ip, user, pass, path); });
         }
         @JavascriptInterface public void connect() { runOnUiThread(() -> startBle()); }
         @JavascriptInterface public void angle(int a) { runOnUiThread(() -> hub.angle(a)); }
