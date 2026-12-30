@@ -1,0 +1,12 @@
+plugins { id 'com.android.application' version '8.7.3' }
+android {
+    namespace 'com.balloon.sound'
+    compileSdk 36
+    defaultConfig { applicationId 'com.balloon.sound'; minSdk 26; targetSdk 36; versionCode 5; versionName '1.4' }
+    buildTypes { release { signingConfig signingConfigs.debug } }   // نسخة نهائية بمفتاح محلي
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+dependencies {
+    implementation 'androidx.media3:media3-exoplayer:1.5.1'
+    implementation 'androidx.media3:media3-exoplayer-rtsp:1.5.1'
+}
